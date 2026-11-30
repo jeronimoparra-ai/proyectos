@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock Supabase client using vi.hoisted to avoid hoisting issues
-const { mockRpc, mockFrom, mockSelect, mockInsert, mockUpdate, mockEq, mockSingle, mockOrder, mockLimit, mockRange, mockIs, mockIlike } = vi.hoisted(() => ({
+const { mockRpc, mockFrom, mockSelect, mockInsert, mockUpdate, mockEq, mockSingle, mockOrder, mockRange, mockIs } = vi.hoisted(() => ({
   mockRpc: vi.fn(),
   mockFrom: vi.fn(),
   mockSelect: vi.fn(),
@@ -10,10 +10,8 @@ const { mockRpc, mockFrom, mockSelect, mockInsert, mockUpdate, mockEq, mockSingl
   mockEq: vi.fn(),
   mockSingle: vi.fn(),
   mockOrder: vi.fn(),
-  mockLimit: vi.fn(),
   mockRange: vi.fn(),
   mockIs: vi.fn(),
-  mockIlike: vi.fn(),
 }));
 
 vi.mock('../database/supabase', () => ({

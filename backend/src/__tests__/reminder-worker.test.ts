@@ -111,7 +111,7 @@ describe('reminder-worker (diseño nuevo: claim atómico vía RPC)', () => {
 
     // scheduleRetry consulta retry_count primero
     const maybeSingle = vi.fn().mockResolvedValue({ data: { retry_count: 0 }, error: null });
-    from.mockImplementation((table: string) => ({
+    from.mockImplementation(() => ({
       update: vi.fn().mockReturnValue({ match: updateEq }),
       select: vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({ single: maybeSingle }),

@@ -35,7 +35,7 @@ describe('Mobile Push & Multi-Device Session Acceptance Criteria', () => {
       if (table !== 'push_tokens') return {} as any;
 
       return {
-        select: vi.fn((fields?: string) => {
+        select: vi.fn(() => {
           return {
             eq: vi.fn((col1: string, val1: any) => {
               return {
