@@ -36,7 +36,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -102,7 +102,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
 
@@ -111,12 +111,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      # expo-doctor 57.0.32 vs 57.0.33: fallo PREEXISTENTE documentado en T6a.
-      # NO actualizar expo sin autorización explícita. El check sigue corriendo
-      # para detectar nuevos fallos; el exit code no bloquea CI.
-      - name: Expo Doctor (preexisting warn - expo 57.0.32 vs ~57.0.33)
-        run: npx expo-doctor
-        continue-on-error: true
+      - name: Mobile regression tests
+        run: node --experimental-strip-types --test tests/*.test.mjs
+
+      - name: Check Expo package compatibility
+        run: npx expo install --check
 
       - name: Typecheck
         run: npx tsc --noEmit
@@ -156,7 +155,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -223,7 +222,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -292,7 +291,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -377,7 +376,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
 

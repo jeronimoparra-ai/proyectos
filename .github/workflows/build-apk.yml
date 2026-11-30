@@ -28,6 +28,12 @@ name: Build APK
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified APK to the latest release
+        type: boolean
+        required: true
+        default: false
   push:
     tags:
       - 'v*'
@@ -57,7 +63,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       # ── Backend ──────────────────────────────────────────────────────────
       - name: Install backend dependencies
@@ -104,12 +110,15 @@ jobs:
         run: npm ci --legacy-peer-deps
         working-directory: app
 
-      # expo-doctor: 57.0.32 vs ~57.0.33 es deuda preexistente documentada.
-      # Se mantiene como informativo; NO bloquea el build.
-      - name: App — expo-doctor (informativo; warn preexistente documentado)
-        run: npx expo-doctor
+      - name: Validate production endpoints and public client key
         working-directory: app
-        continue-on-error: true
+        run: node --experimental-strip-types scripts/check-release-config.mjs
+
+      - name: App — regressions and Expo compatibility
+        working-directory: app
+        run: |
+          node --experimental-strip-types --test tests/*.test.mjs
+          npx expo install --check
 
       - name: App — typecheck
         run: npx tsc --noEmit
@@ -135,7 +144,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
 
@@ -146,12 +155,6 @@ jobs:
 
       - name: Install app dependencies
         run: npm ci --legacy-peer-deps
-
-      # Segunda pasada de expo-doctor antes de compilar (gate explícito).
-      # Si aparece un nuevo fallo (distinto del 57.0.32 documentado), sí bloquea.
-      - name: Expo Doctor (pre-build check)
-        run: npx expo-doctor
-        continue-on-error: true
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -238,13 +241,6 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk productivity-app.apk
           ls -lh productivity-app.apk
 
-      - name: Upload run artifact (retention 30 days)
-        uses: actions/upload-artifact@v4
-        with:
-          name: productivity-app-apk
-          path: app/productivity-app.apk
-          retention-days: 30
-
       # Publicar SOLO si el job llega aquí (gate validate fue verde).
       - name: Verify APK signature (rechaza clave debug)
         working-directory: app
@@ -266,7 +262,15 @@ jobs:
             exit 1
           fi
 
+      - name: Upload run artifact (retention 30 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: productivity-app-apk
+          path: app/productivity-app.apk
+          retention-days: 30
+
       - name: Publish to Release
+        if: github.event_name == 'push' || inputs.publish == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest

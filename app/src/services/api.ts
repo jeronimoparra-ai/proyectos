@@ -49,49 +49,48 @@ class ApiClient {
     }
 
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    let timedOut = false;
     if (timeoutMs > 0) {
       timeoutId = setTimeout(() => {
+        timedOut = true;
         controller.abort();
       }, timeoutMs);
     }
 
+    const cancelRequest = () => controller.abort();
     if (options.signal) {
       if (options.signal.aborted) {
         controller.abort();
       } else {
-        options.signal.addEventListener('abort', () => controller.abort(), { once: true });
+        options.signal.addEventListener('abort', cancelRequest, { once: true });
       }
     }
 
-    let response: Response;
     try {
-      response = await fetch(`${this.baseUrl}${endpoint}`, {
+      const response = await fetch(`${this.baseUrl}${endpoint}`, {
         ...fetchOptions,
         headers,
         signal: controller.signal,
       });
-    } catch (err: unknown) {
-      if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-        throw new ApiTimeoutError();
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ message: 'Request failed' }));
+        throw new Error(error.message ?? `HTTP ${response.status}`);
       }
-      throw err;
+
+      if (response.status === 204) {
+        return undefined as T;
+      }
+
+      return await response.json();
+    } catch (error) {
+      if (timedOut) throw new ApiTimeoutError();
+      throw error;
     } finally {
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
+      clearTimeout(timeoutId);
+      options.signal?.removeEventListener('abort', cancelRequest);
       this.activeControllers.delete(controller);
     }
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Request failed' }));
-      throw new Error(error.message ?? `HTTP ${response.status}`);
-    }
-
-    if (response.status === 204) {
-      return undefined as T;
-    }
-
-    return response.json();
   }
 
   get<T>(endpoint: string, token?: string) {
