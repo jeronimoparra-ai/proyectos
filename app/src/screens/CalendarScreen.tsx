@@ -1,4 +1,4 @@
-import { typography } from '../theme';
+import { SectionTitle } from '../components/SectionTitle';
 import { eventOccursOnDay } from '../components/calendar/event-days';
 import { useEffect, useState } from 'react';
 import {
@@ -81,7 +81,7 @@ export function CalendarScreen({ navigation }: TabScreenProps<'Calendar'>) {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FadeSlideIn index={0}>
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
-          <Text style={[styles.title, { color: colors.text }]}>Calendar</Text>
+          <SectionTitle section="Calendar" />
           <AnimatedPressable
             style={[styles.addButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={handleCreateEvent}
@@ -201,11 +201,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
-  title: {
-    ...typography.heading,
-    fontSize: 30,
-  },
   addButton: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

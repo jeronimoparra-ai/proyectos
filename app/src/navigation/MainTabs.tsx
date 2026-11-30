@@ -1,3 +1,4 @@
+import { useWindowDimensions } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -12,17 +13,24 @@ const Tab = createBottomTabNavigator<TabParamList>();
 
 export function MainTabs() {
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const showRail = width >= 840;
 
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
+        tabBarPosition: showRail ? 'left' : 'bottom',
+        tabBarVariant: showRail ? 'material' : 'uikit',
+        tabBarLabelPosition: showRail ? 'beside-icon' : 'below-icon',
+        tabBarActiveBackgroundColor: colors.surfaceVariant,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarLabelStyle: { fontWeight: '600' },
         tabBarStyle: {
           backgroundColor: colors.surface,
-          borderTopColor: colors.border,
+          borderColor: colors.border,
+          ...(showRail && { width: 176 }),
         },
       }}
     >

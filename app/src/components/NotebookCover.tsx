@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { typography } from '../theme';
 import { useTheme } from '../hooks/useTheme';
 
@@ -7,31 +7,43 @@ export function NotebookCover({ title, caption }: { title: string; caption: stri
   return (
     <View style={[styles.cover, { backgroundColor: colors.cover }]}>
       <View style={styles.binding} />
-      <View style={styles.bookmark} />
-      <Text style={styles.caption}>{caption}</Text>
+      <View style={styles.topRow}>
+        <Text style={styles.caption}>{caption}</Text>
+        <Image
+          accessible={false}
+          resizeMode="contain"
+          style={styles.mark}
+          source={require('../../assets/android-icon-foreground.png')}
+        />
+      </View>
       <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+      <View style={styles.pageEdges} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   cover: {
-    borderRadius: 16,
+    borderRadius: 18,
     borderTopLeftRadius: 5,
     borderBottomLeftRadius: 5,
     overflow: 'hidden',
-    paddingHorizontal: 28,
-    paddingVertical: 24,
-    gap: 18,
+    paddingLeft: 28,
+    paddingRight: 18,
+    paddingTop: 8,
+    paddingBottom: 28,
+    gap: 4,
   },
   binding: {
     position: 'absolute', top: 0, left: 7, bottom: 0,
     width: 3, backgroundColor: 'rgba(255,255,255,0.18)',
   },
-  bookmark: {
-    position: 'absolute', top: 0, right: 22, height: 26, width: 12,
-    backgroundColor: '#F4BD76', borderBottomRightRadius: 7,
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  mark: { width: 66, height: 66 },
+  caption: { flex: 1, fontSize: 14, color: '#EAE0FF' },
+  title: { ...typography.heading, fontSize: 40, color: '#FFFFFF' },
+  pageEdges: {
+    position: 'absolute', right: 18, left: 28, bottom: 8, height: 4,
+    borderColor: '#9679AF', borderTopWidth: 1, borderBottomWidth: 1,
   },
-  caption: { fontSize: 14, color: '#EAE0FF', paddingRight: 20 },
-  title: { ...typography.heading, fontSize: 38, color: '#FFFFFF' },
 });

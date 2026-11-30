@@ -1,4 +1,4 @@
-import { typography } from '../theme';
+import { SectionTitle } from '../components/SectionTitle';
 import { useState, useEffect } from 'react';
 import {
   View,
@@ -107,7 +107,9 @@ export function SettingsScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={{ paddingTop: insets.top + 16 }}
     >
-      <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
+      <View style={styles.heading}>
+        <SectionTitle section="Settings" />
+      </View>
 
       <View style={[styles.section, { backgroundColor: colors.surface, borderRadius: borderRadius.lg }]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Profile</Text>
@@ -224,9 +226,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  title: {
-    ...typography.heading,
-    fontSize: 30,
+  heading: {
     paddingHorizontal: 16,
     marginBottom: 16,
   },

@@ -1,4 +1,4 @@
-import { typography } from '../theme';
+import { SectionTitle } from '../components/SectionTitle';
 import { useEffect, useState } from 'react';
 import {
   View,
@@ -72,7 +72,7 @@ export function TasksScreen({ navigation }: TabScreenProps<'Tasks'>) {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FadeSlideIn index={0}>
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
-          <Text style={[styles.title, { color: colors.text }]}>Tasks</Text>
+          <SectionTitle section="Tasks" />
           <AnimatedPressable
             style={[styles.addButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={handleCreateTask}
@@ -174,11 +174,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 16,
   },
-  title: {
-    ...typography.heading,
-    fontSize: 30,
-  },
   addButton: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
