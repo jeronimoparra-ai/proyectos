@@ -60,10 +60,13 @@ class NotificationService {
 
   async registerPushToken(
     pushToken: string,
-    platform: 'android' | 'ios' | 'web' = 'android'
+    platform: 'android' | 'ios' | 'web',
+    expectedUserId: string
   ): Promise<void> {
+    const session = (await supabase?.auth.getSession())?.data.session;
+    if (!session || session.user.id !== expectedUserId) return;
     this.cachedDeviceToken = pushToken;
-    const token = await this.getToken();
+    const token = session.access_token;
     const clientTimestamp = new Date().toISOString();
     await apiClient.post(
       '/notifications/push-token',
@@ -88,7 +91,10 @@ class NotificationService {
    */
   async unbindCurrentDevice(): Promise<void> {
     const pushToken = this.cachedDeviceToken;
-    if (!pushToken) return;
+    if (!pushToken) {
+      await this.flushPendingOperations();
+      return;
+    }
 
     let userId: string | undefined;
     if (supabase) {
@@ -117,15 +123,23 @@ class NotificationService {
   /**
    * Procesa la cola de operaciones pendientes tras reconectar o al iniciar sesión.
    */
-  async flushPendingOperations(): Promise<void> {
+  async flushPendingOperations(registeringToken?: string): Promise<void> {
     const queue = await getStoredQueue();
     if (queue.length === 0) return;
 
+    const session = (await supabase?.auth.getSession())?.data.session;
+    if (!session) return;
     const remaining: PendingPushOp[] = [];
     for (const op of queue) {
       if (op.type === 'remove') {
         try {
-          await this.removePushToken(op.token);
+          if (op.userId !== session.user.id) {
+            if (op.userId) remaining.push(op);
+            continue;
+          }
+          // A new registration for this account supersedes its queued removal.
+          if (op.token === registeringToken) continue;
+          await apiClient.delete('/notifications/push-token', session.access_token, { token: op.token });
         } catch (err) {
           const isNetwork =
             err instanceof Error &&

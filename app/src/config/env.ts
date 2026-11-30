@@ -72,6 +72,10 @@ export function validateEnv(force = false): EnvValidation {
     warnings.push(WARNINGS.MISSING_SUPABASE);
   }
 
+  if (!__DEV__ && (!isUsableValue(API_URL) || !API_URL?.startsWith('https://'))) {
+    missingVars.push('EXPO_PUBLIC_API_URL (HTTPS)');
+  }
+
   return {
     isValid: missingVars.length === 0,
     missingVars,

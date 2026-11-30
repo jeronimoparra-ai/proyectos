@@ -74,7 +74,7 @@ class AcademicTaskService {
 
   async processWithAI(id: string): Promise<AIResult> {
     const token = await this.getToken();
-    return apiClient.post<AIResult>(`/academic/${id}/process`, {}, token);
+    return apiClient.post<AIResult>(`/academic/${id}/process`, {}, token, 45000);
   }
 
   async generateSummary(content: string): Promise<{ summary: string; keyIdeas: string[]; concepts: string[] }> {

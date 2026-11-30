@@ -1,3 +1,4 @@
+import { taskDeadline } from '../utils/task-date';
 import { typography } from '../theme';
 import { useEffect } from 'react';
 import {
@@ -67,7 +68,7 @@ export function TaskDetailScreen({ navigation, route }: Props) {
   };
 
   const hasDeadline = selectedTask ? selectedTask.due_date && selectedTask.status !== 'completed' : false;
-  const isOverdue = selectedTask ? selectedTask.due_date && new Date(selectedTask.due_date) < new Date() && selectedTask.status !== 'completed' : false;
+  const isOverdue = selectedTask ? selectedTask.due_date && taskDeadline(selectedTask.due_date, selectedTask.due_time) < new Date() && selectedTask.status !== 'completed' : false;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

@@ -47,6 +47,7 @@ describe('Migration Update', () => {
         '008_fix_handle_new_user.sql',
         '009_grant_table_privileges.sql',
         '010_fix_task_soft_delete_rls.sql',
+        '011_daily_planner.sql',
       ]);
     } finally {
       client.release();

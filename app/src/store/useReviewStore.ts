@@ -20,6 +20,7 @@ interface ReviewState {
     quality: number;
     difficulty?: number;
     time_spent_seconds?: number;
+    idempotency_key?: string;
   }) => Promise<void>;
   loadFeedback: () => Promise<void>;
   loadRecommendations: () => Promise<void>;

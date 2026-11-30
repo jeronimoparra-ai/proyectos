@@ -28,7 +28,7 @@ const server = app.listen(env.port, () => {
 // curso con timeout, y cerrar clientes.
 function shutdown(signal: string): void {
   console.log(`${signal} recibido. Deteniendo trabajador de recordatorios...`);
-  stopReminderWorker(SERVER_SHUTDOWN_GRACE_MS).then(() => {
+  void stopReminderWorker(SERVER_SHUTDOWN_GRACE_MS).then(() => {
     server.close(() => {
       console.log('Servidor HTTP cerrado. Saliendo.');
       process.exit(0);

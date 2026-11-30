@@ -1,5 +1,6 @@
+import { uuid } from 'expo-modules-core';
 import { typography } from '../theme';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -40,9 +41,15 @@ export function ReviewDetailScreen({ navigation, route }: Props) {
   } = useReviewStore();
   const [selectedQuality, setSelectedQuality] = useState<number | null>(null);
 
+  const [showNotes, setShowNotes] = useState(false);
+  const startedAt = useRef(Date.now());
+  const submissionKey = useRef<string | null>(null);
   const currentTask = dueReviews.find((t) => t.id === taskId);
 
   useEffect(() => {
+    setShowNotes(false);
+    startedAt.current = Date.now();
+    submissionKey.current = null;
     loadDueReviews(20);
     loadReviewHistory(taskId);
   }, [taskId, loadDueReviews, loadReviewHistory]);
@@ -51,10 +58,12 @@ export function ReviewDetailScreen({ navigation, route }: Props) {
     if (selectedQuality === null) return;
 
     try {
+      submissionKey.current ??= uuid.v4();
       await submitReview({
         academic_task_id: taskId,
         quality: selectedQuality,
-        time_spent_seconds: 60,
+        time_spent_seconds: Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)),
+        idempotency_key: submissionKey.current,
       });
       setSelectedQuality(null);
       await loadDueReviews(20);
@@ -108,12 +117,23 @@ export function ReviewDetailScreen({ navigation, route }: Props) {
             <Text style={[styles.subject, { color: colors.primary }]}>{currentTask.subject}</Text>
           )}
           <Text style={[styles.title, { color: colors.text }]}>{currentTask.title}</Text>
-          {currentTask.content && (
+          {currentTask.questions?.length ? (
+            <View style={styles.practice}>
+              <Text style={[styles.questionLabel, { color: colors.text }]}>
+                {currentTask.questions[(currentTask.total_reviews ?? 0) % currentTask.questions.length]}
+              </Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showNotes }}
+                style={[styles.reveal, { borderColor: colors.primary }]} onPress={() => setShowNotes(!showNotes)}>
+                <Text style={{ color: colors.primary }}>{showNotes ? 'Hide study notes' : 'Show study notes'}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+          {(!currentTask.questions?.length || showNotes) && currentTask.content && (
             <Text style={[styles.taskContent, { color: colors.textSecondary }]} numberOfLines={5}>
               {currentTask.content}
             </Text>
           )}
-          {currentTask.summary && (
+          {(!currentTask.questions?.length || showNotes) && currentTask.summary && (
             <View style={styles.summaryContainer}>
               <Text style={[styles.summaryLabel, { color: colors.textTertiary }]}>AI Summary:</Text>
               <Text style={[styles.summary, { color: colors.textSecondary }]} numberOfLines={5}>
@@ -121,7 +141,7 @@ export function ReviewDetailScreen({ navigation, route }: Props) {
               </Text>
             </View>
           )}
-          {currentTask.key_ideas && currentTask.key_ideas.length > 0 && (
+          {(!currentTask.questions?.length || showNotes) && currentTask.key_ideas && currentTask.key_ideas.length > 0 && (
             <View style={styles.ideasContainer}>
               <Text style={[styles.ideasLabel, { color: colors.textTertiary }]}>Key Ideas:</Text>
               {currentTask.key_ideas.slice(0, 3).map((idea, index) => (
@@ -140,6 +160,8 @@ export function ReviewDetailScreen({ navigation, route }: Props) {
         <View style={styles.qualityContainer}>
           {QUALITY_OPTIONS.map((option) => (
             <TouchableOpacity
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selectedQuality === option.value }}
               key={option.value}
               style={[
                 styles.qualityOption,
@@ -157,7 +179,7 @@ export function ReviewDetailScreen({ navigation, route }: Props) {
                 style={[
                   styles.qualityLabel,
                   {
-                    color: selectedQuality === option.value ? option.color : colors.text,
+                    color: colors.text,
                   },
                 ]}
               >
@@ -299,6 +321,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
   },
+  practice: { gap: 14, paddingVertical: 12 },
+  reveal: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 18 },
   qualityContainer: {
     gap: 8,
   },
@@ -319,7 +343,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   submitButton: {
-    height: 48,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -41,7 +41,8 @@ const dueReminder = {
 function mockFromUpdate() {
   updateEq.mockReset().mockResolvedValue({ error: null });
   from.mockReturnValue({
-    update: vi.fn().mockReturnValue({ eq: updateEq }),
+    update: vi.fn().mockReturnValue({ match: updateEq }),
+    select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { retry_count: 0 } }) }) }),
   });
 }
 
@@ -83,7 +84,7 @@ describe('reminder-worker (diseño nuevo: claim atómico vía RPC)', () => {
     );
     // sent_at marcado tras entrega confirmada
     expect(from).toHaveBeenCalledWith('reminders');
-    expect(updateEq).toHaveBeenCalledWith('id', 'rem-1');
+    expect(updateEq).toHaveBeenCalledWith(expect.objectContaining({ id: 'rem-1' }));
   });
 
   it('sin entrega registrada NO marca sent_at y deja el recordatorio pendiente', async () => {
@@ -111,7 +112,7 @@ describe('reminder-worker (diseño nuevo: claim atómico vía RPC)', () => {
     // scheduleRetry consulta retry_count primero
     const maybeSingle = vi.fn().mockResolvedValue({ data: { retry_count: 0 }, error: null });
     from.mockImplementation((table: string) => ({
-      update: vi.fn().mockReturnValue({ eq: updateEq }),
+      update: vi.fn().mockReturnValue({ match: updateEq }),
       select: vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({ single: maybeSingle }),
       }),

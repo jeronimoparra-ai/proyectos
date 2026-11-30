@@ -63,7 +63,7 @@ export class AcademicTaskService {
       p_content: taskData.content ?? null,
       p_materials: materials ?? [],
       p_topics: topics ?? [],
-    }) as { data: Array<{ id: string; [key: string]: unknown }> | null; error: Error | null };
+    }) as { data: Array<{ task_id: string; [key: string]: unknown }> | null; error: Error | null };
 
     if (error) throw createAppError(error.message, 500, 'DB_ERROR');
 
@@ -71,7 +71,7 @@ export class AcademicTaskService {
       throw createAppError('Failed to create academic task', 500, 'DB_ERROR');
     }
 
-    return data[0];
+    return { ...data[0], id: data[0].task_id };
   }
 
   async update(userId: string, taskId: string, input: UpdateAcademicTaskInput) {
@@ -129,16 +129,15 @@ export class AcademicTaskService {
 
     const fullContent = contentParts.join('\n\n');
     const truncatedContent = fullContent.length > 15000 ? fullContent.substring(0, 15000) : fullContent;
-    const summaryResult = await aiService.generateSummary(truncatedContent);
-    const questionsResult = await aiService.generateQuestions(truncatedContent);
+    const guide = await aiService.studyGuide(truncatedContent);
 
     const { error } = await supabase
       .from('academic_tasks')
       .update({
-        summary: summaryResult.summary,
-        key_ideas: summaryResult.keyIdeas,
-        concepts: summaryResult.concepts,
-        questions: questionsResult.questions,
+        summary: guide.summary,
+        key_ideas: guide.keyIdeas,
+        concepts: guide.concepts,
+        questions: guide.questions,
         ai_processed_at: new Date().toISOString(),
       })
       .eq('id', taskId)
@@ -147,10 +146,10 @@ export class AcademicTaskService {
     if (error) throw createAppError(error.message, 500, 'DB_ERROR');
 
     return {
-      summary: summaryResult.summary,
-      keyIdeas: summaryResult.keyIdeas,
-      concepts: summaryResult.concepts,
-      questions: questionsResult.questions,
+      summary: guide.summary,
+      keyIdeas: guide.keyIdeas,
+      concepts: guide.concepts,
+      questions: guide.questions,
     };
   }
 }

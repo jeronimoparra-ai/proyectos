@@ -16,32 +16,16 @@ export function useAuthListener() {
 
     let cancelled = false;
 
-    supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
-        if (cancelled) return;
-        if (session?.user) {
-          setUser({
-            id: session.user.id,
-            email: session.user.email!,
-            display_name: session.user.user_metadata?.display_name ?? null,
-            avatar_url: session.user.user_metadata?.avatar_url ?? null,
-            created_at: session.user.created_at,
-          });
-        } else {
-          setUser(null);
-        }
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        console.error('[useAuthListener] getSession failed:', err);
-        setUser(null);
-      });
-
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      if (cancelled) return;
       if (session?.user) {
+        const previous = useAuthStore.getState().user;
+        if (previous && previous.id !== session.user.id) {
+          apiClient.abortAll();
+          clearAllUserStores();
+        }
         setUser({
           id: session.user.id,
           email: session.user.email!,

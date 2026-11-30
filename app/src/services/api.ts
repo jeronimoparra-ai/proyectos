@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api';
 
 const DEFAULT_TIMEOUT_MS = 15000;
 
@@ -75,7 +75,7 @@ class ApiClient {
 
       if (!response.ok) {
         const error = await response.json().catch(() => ({ message: 'Request failed' }));
-        throw new Error(error.message ?? `HTTP ${response.status}`);
+        throw new Error(error?.error?.message ?? error?.message ?? `HTTP ${response.status}`);
       }
 
       if (response.status === 204) {
@@ -97,8 +97,8 @@ class ApiClient {
     return this.request<T>(endpoint, { method: 'GET', token });
   }
 
-  post<T>(endpoint: string, body: unknown, token?: string) {
-    return this.request<T>(endpoint, { method: 'POST', body: JSON.stringify(body), token });
+  post<T>(endpoint: string, body: unknown, token?: string, timeoutMs?: number) {
+    return this.request<T>(endpoint, { method: 'POST', body: JSON.stringify(body), token, timeoutMs });
   }
 
   put<T>(endpoint: string, body: unknown, token?: string) {

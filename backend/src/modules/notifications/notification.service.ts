@@ -218,7 +218,7 @@ export class NotificationService {
     const delivery = {
       status,
       messageIds,
-      tokenResults,
+      tokenResults: tokenResults.map(({ success, messageId, error }) => ({ success, messageId, error })),
       timestamp: new Date().toISOString(),
     };
     const merged = { ...current, delivery };
@@ -249,19 +249,24 @@ export class NotificationService {
     remindAt: string,
     data?: Record<string, unknown>
   ) {
-    const notification = await this.createNotification(
-      userId,
-      'Recordatorio',
-      `Recordatorio: ${taskTitle}`,
-      'reminder',
-      data
-    );
+    const reminderId = data?.reminderId;
+    let notification;
+    if (typeof reminderId === 'string') {
+      const { error } = await supabase.from('notifications').upsert({
+        id: reminderId, user_id: userId, title: 'Recordatorio',
+        body: taskTitle, type: 'reminder', data,
+      }, { onConflict: 'id', ignoreDuplicates: true });
+      if (error) throw createAppError(error.message, 500, 'DB_ERROR');
+      notification = { id: reminderId };
+    } else {
+      notification = await this.createNotification(userId, 'Recordatorio', taskTitle, 'reminder', data);
+    }
 
     const tokenResults = await this.sendPushNotificationWithTimeout(userId, {
       title: 'Recordatorio',
-      body: taskTitle,
+      body: 'Tienes un recordatorio pendiente',
       data: {
-        ...data,
+        recipientUserId: userId,
         notificationId: (notification as { id: string }).id,
       },
     });
@@ -276,13 +281,13 @@ export class NotificationService {
     if (notificationId) {
       await this.recordDeliveryReceipt(
         notificationId,
-        delivered ? 'delivered' : 'failed',
+        tokenResults.length === 0 ? 'inbox_only' : delivered ? 'accepted' : 'failed',
         messageIds,
         tokenResults
       );
     }
 
-    return { notification, tokenResults, delivered };
+    return { notification, tokenResults, delivered, inboxOnly: tokenResults.length === 0 };
   }
 
   // --- API existente (no modificada por T5) --------------------------

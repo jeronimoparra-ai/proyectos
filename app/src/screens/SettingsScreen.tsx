@@ -89,9 +89,11 @@ export function SettingsScreen() {
           // 3. Invalidar la sesión en Supabase
           if (supabase) {
             try {
-              await supabase.auth.signOut();
+              const { error } = await supabase.auth.signOut({ scope: 'local' });
+              if (error) throw error;
             } catch (err) {
-              console.warn('[SettingsScreen] Supabase signOut error:', err);
+              Alert.alert('Still signed in', 'Reconnect and try signing out again.');
+              return;
             }
           }
 

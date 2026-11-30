@@ -1,3 +1,4 @@
+import { taskDeadline } from '../../utils/task-date';
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../hooks';
@@ -15,8 +16,7 @@ interface TimeLeft {
 }
 
 function calculateTimeLeft(targetDate: string, targetTime?: string): TimeLeft {
-  const dateStr = targetTime ? `${targetDate}T${targetTime}` : targetDate;
-  const target = new Date(dateStr).getTime();
+  const target = taskDeadline(targetDate, targetTime).getTime();
   const now = Date.now();
   const diff = Math.max(0, target - now);
 

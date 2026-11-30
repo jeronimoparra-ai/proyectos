@@ -59,6 +59,7 @@ class ReviewService {
     quality: number;
     difficulty?: number;
     time_spent_seconds?: number;
+    idempotency_key?: string;
   }): Promise<ReviewResult> {
     const token = await this.getToken();
     return apiClient.post<ReviewResult>('/reviews', data, token);

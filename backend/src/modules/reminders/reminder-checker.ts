@@ -85,14 +85,13 @@ export function startReminderWorker(): void {
     } catch (err) {
       console.error('Error en el lote de recordatorios:', err);
     } finally {
-      batchCount = Math.max(0, batchCount - 1);
       if (!isStopping) {
-        setTimeout(tick, CHECK_INTERVAL_MS);
+        intervalId = setTimeout(() => void tick(), CHECK_INTERVAL_MS);
       }
     }
   };
 
-  intervalId = setTimeout(tick, 0);
+  intervalId = setTimeout(() => void tick(), 0);
 }
 
 /**
@@ -173,11 +172,12 @@ async function processReminder(reminder: ClaimedReminder): Promise<void> {
 
     // 2) Si la entrega se registró sobre el aviso, marcar el recordatorio
     //    como sent (no volverá a ser reclamado).
-    if (result.delivered && result.notification?.id) {
+    if ((result.delivered || result.inboxOnly) && result.notification?.id) {
       await markReminderSent(reminder.id);
     } else if (result.notification?.id) {
       // El aviso interno existe pero la entrega no se registró: el backoff
       // de abajo lo reintenta; no marcar sent_at para conservar el retento.
+      await scheduleRetry(reminder.id, new Error('Push delivery failed'));
       console.warn(
         `Recordatorio ${reminder.id} creado pero entrega sin registrar (delivered=${result.delivered}).`
       );
@@ -191,10 +191,11 @@ async function processReminder(reminder: ClaimedReminder): Promise<void> {
 }
 
 async function markReminderSent(reminderId: string): Promise<void> {
-  await getCheckerClient()
+  const { error: writeError } = await getCheckerClient()
     .from('reminders')
     .update({ is_sent: true, sent_at: new Date().toISOString() })
-    .eq('id', reminderId);
+    .match({ id: reminderId, locked_by: WORKER_ID });
+  if (writeError) throw writeError;
 }
 
 async function scheduleRetry(reminderId: string, error: unknown): Promise<void> {
@@ -218,13 +219,16 @@ async function scheduleRetry(reminderId: string, error: unknown): Promise<void> 
     RETRY_MAX_DELAY_MS,
     RETRY_BASE_DELAY_MS * 2 ** retryCount
   );
-  await getCheckerClient()
+  const { error: writeError } = await getCheckerClient()
     .from('reminders')
     .update({
+      claimed_at: null,
+      locked_by: null,
       retry_at: new Date(Date.now() + delay).toISOString(),
       retry_count: retryCount + 1,
     })
-    .eq('id', reminderId);
+    .match({ id: reminderId, locked_by: WORKER_ID });
+  if (writeError) throw writeError;
   console.error(
     `Recordatorio ${reminderId} fallido (intento ${retryCount + 1}/${MAX_RETRY_ATTEMPTS}). Reintento en ${delay} ms: ${String(error)}`
   );

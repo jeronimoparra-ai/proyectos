@@ -49,7 +49,7 @@ export class FeedbackService {
 
     const topicsStudied = new Set<string>();
     (academicTasks ?? []).forEach((task) => {
-      if (task.subject) topicsStudied.add(task.subject);
+      if (typeof task.subject === 'string' && task.subject) topicsStudied.add(task.subject);
       task.topics?.forEach((topic) => {
         const topicName = (topic as { name?: string }).name;
         if (topicName) topicsStudied.add(topicName);
@@ -117,14 +117,7 @@ Provide recommendations as a JSON array of strings:
 ["recommendation 1", "recommendation 2", "recommendation 3"]`;
 
     try {
-      const response = await aiService.explainConcept(
-        'weekly study recommendations',
-        prompt
-      );
-
-      const cleaned = response.explanation.replace(/```json\n?|\n?```/g, '').trim();
-      const parsed = JSON.parse(cleaned) as string[];
-      if (Array.isArray(parsed)) return parsed;
+      return await aiService.weeklyRecommendations(prompt);
     } catch {
       // Fallback to basic recommendations
     }

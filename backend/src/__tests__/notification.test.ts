@@ -21,6 +21,25 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
     service = new NotificationService();
   });
 
+  it('keeps a stable inbox record and sends only a generic recipient-scoped alert', async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    vi.mocked(supabase.from).mockReturnValue({ upsert } as unknown as ReturnType<typeof supabase.from>);
+    const send = vi.spyOn(service, 'sendPushNotificationWithTimeout').mockResolvedValue([]);
+    vi.spyOn(service, 'recordDeliveryReceipt').mockResolvedValue(undefined);
+    const reminderId = crypto.randomUUID();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await service.sendReminderNotification('owner', 'Private title', '', { reminderId });
+      expect(result.inboxOnly).toBe(true);
+      expect(upsert).toHaveBeenLastCalledWith(expect.objectContaining({ id: reminderId }), {
+        onConflict: 'id', ignoreDuplicates: true,
+      });
+    }
+    expect(send).toHaveBeenLastCalledWith('owner', {
+      title: 'Recordatorio', body: 'Tienes un recordatorio pendiente',
+      data: { recipientUserId: 'owner', notificationId: reminderId },
+    });
+  });
+
   describe('Atomic token registration and account reassignment', () => {
     it('uses onConflict: "token" for atomic upsert avoiding unique constraint violation', async () => {
       const mockSingle = vi.fn().mockResolvedValue({

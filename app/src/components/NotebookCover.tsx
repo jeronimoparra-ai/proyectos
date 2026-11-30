@@ -6,6 +6,7 @@ export function NotebookCover({ title, caption }: { title: string; caption: stri
   const { colors } = useTheme();
   return (
     <View style={[styles.cover, { backgroundColor: colors.cover }]}>
+      <View accessible={false} style={styles.ribbon} />
       <View style={styles.binding} />
       <View style={styles.topRow}>
         <Text style={styles.caption}>{caption}</Text>
@@ -30,9 +31,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     paddingLeft: 28,
     paddingRight: 18,
-    paddingTop: 8,
+    paddingTop: 16,
     paddingBottom: 28,
     gap: 4,
+  },
+  ribbon: {
+    position: 'absolute', right: 30, top: 0, width: 10, height: 18,
+    backgroundColor: '#C6A5DF', borderBottomLeftRadius: 5, borderBottomRightRadius: 5,
   },
   binding: {
     position: 'absolute', top: 0, left: 7, bottom: 0,

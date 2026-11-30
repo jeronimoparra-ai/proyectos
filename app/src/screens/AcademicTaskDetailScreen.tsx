@@ -49,7 +49,7 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
   const handleProcess = async () => {
     Alert.alert(
       'Process with AI',
-      'This will analyze your content and generate a summary, key ideas, and concepts. Continue?',
+      'Send your study material to the AI provider to generate a summary and five practice questions?',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Process', onPress: () => processWithAI(taskId) },
@@ -118,6 +118,7 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
         <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
 
       <View style={styles.content}>
+        {error && <Text accessibilityRole="alert" style={{ color: colors.error }}>{error}</Text>}
         <Text style={[styles.title, { color: colors.text }]}>{selectedTask.title}</Text>
 
         {selectedTask.subject && (
@@ -134,8 +135,8 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
         )}
 
         {selectedTask.summary && (
-          <View style={[styles.card, { backgroundColor: colors.surface, borderRadius: borderRadius.lg }]}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>AI Summary</Text>
+          <View style={[styles.card, { backgroundColor: colors.surfaceVariant, borderLeftColor: colors.primary, borderLeftWidth: 4, borderRadius: borderRadius.md }]}>
+            <Text accessibilityRole="header" style={[typography.heading, { fontSize: 24, color: colors.text }]}>Study brief</Text>
             <Text style={[styles.cardContent, { color: colors.textSecondary }]}>
               {selectedTask.summary}
             </Text>

@@ -64,7 +64,7 @@ export class TaskService {
       throw createAppError('Task not found', 404, 'TASK_NOT_FOUND');
     }
 
-    return data as { id: string; [key: string]: unknown };
+    return data;
   }
 
   async create(userId: string, input: CreateTaskInput) {

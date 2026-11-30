@@ -1,3 +1,4 @@
+import { taskDeadline } from '../../utils/task-date';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '../../hooks';
 import { Countdown } from './Countdown';
@@ -30,7 +31,7 @@ export function TaskCard({ task, onPress, onComplete }: TaskCardProps) {
   const { colors, borderRadius } = useTheme();
 
   const hasDeadline = task.due_date && task.status !== 'completed';
-  const isOverdue = task.due_date && new Date(task.due_date) < new Date() && task.status !== 'completed';
+  const isOverdue = task.due_date && taskDeadline(task.due_date, task.due_time) < new Date() && task.status !== 'completed';
 
   return (
     <AnimatedPressable

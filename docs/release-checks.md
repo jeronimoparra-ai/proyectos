@@ -70,3 +70,9 @@ puede no coincidir — usar `grep -i productivity` o `grep jerodev`. Comprobar q
 - La keystore vive solo en secrets de CI; perderla impide actualizar la app instalada.
 
 Notas: no commitear el `.apk`, la keystore ni contraseñas al repo. Cambios en workflows o firma requieren su propio proceso.
+
+## Actualización de repaso y recordatorios
+
+Aplicar las migraciones hasta `011_daily_planner.sql` antes de activar el backend y la app de esta versión. La migración programa el primer repaso de las tareas existentes que todavía carecen de fecha. En builds móviles de distribución, configurar `EXPO_PUBLIC_API_URL` con la URL HTTPS del backend y su prefijo `/api`.
+
+En un dispositivo de pruebas, crear una tarea académica, abrirla desde la lista y guardar el primer repaso. Comprobar un recordatorio con la app abierta y en segundo plano, cambiar de cuenta y generar una guía con material de prueba. Validar el proveedor de IA con la configuración del entorno de preproducción.

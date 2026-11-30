@@ -1,5 +1,6 @@
 import { NotebookCover } from '../components/NotebookCover';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
+import { typography } from '../theme';
 import {
   View,
   Text,
@@ -7,7 +8,7 @@ import {
   ScrollView,
   RefreshControl,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useTheme } from '../hooks/useTheme';
 import { useReviewStore } from '../store/useReviewStore';
 import { AnimatedPressable } from '../components/AnimatedPressable';
@@ -42,8 +43,14 @@ export function HomeScreen() {
   };
 
   useEffect(() => {
-    refreshHome();
-  }, [loadDueReviews, loadReviewStats, loadFeedback, loadRecommendations]);
+    void loadRecommendations();
+  }, [loadRecommendations]);
+
+  useFocusEffect(useCallback(() => {
+    void loadDueReviews(5);
+    void loadReviewStats();
+    void loadFeedback();
+  }, [loadDueReviews, loadReviewStats, loadFeedback]));
 
   const hasData =
     !!reviewStats || !!feedback || dueReviews.length > 0 || recommendations.length > 0;
@@ -62,6 +69,18 @@ export function HomeScreen() {
           />
         </View>
       </FadeSlideIn>
+
+      <View style={styles.dailyActions}>
+        <AnimatedPressable containerStyle={{ flex: 1 }} accessibilityRole="button" onPress={() => navigation.navigate('TaskForm', {})}
+          style={[styles.dailyAction, { backgroundColor: colors.button }]}>
+          <Text style={[styles.actionLabel, { color: '#fff' }]}>Add task</Text>
+        </AnimatedPressable>
+        <AnimatedPressable containerStyle={{ flex: 1 }} accessibilityRole="button"
+          onPress={() => dueReviews[0] ? navigation.navigate('ReviewDetail', { taskId: dueReviews[0].id }) : navigation.navigate('AcademicTaskForm', {})}
+          style={[styles.dailyAction, { backgroundColor: colors.surfaceVariant }]}>
+          <Text style={[styles.actionLabel, { color: colors.text }]}>{dueReviews[0] ? 'Start review' : 'Add study notes'}</Text>
+        </AnimatedPressable>
+      </View>
 
       {isLoading && !hasData ? (
         <ScreenSkeleton count={3} />
@@ -211,6 +230,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 16,
   },
+  dailyActions: { flexDirection: 'row', marginHorizontal: 16, gap: 8, marginBottom: 20 },
+  dailyAction: { minHeight: 48, padding: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
   statsRow: {
     flexDirection: 'row',
     marginHorizontal: 16,
@@ -243,8 +265,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...typography.heading,
+    fontSize: 22,
   },
   reviewItem: {
     flexDirection: 'row',

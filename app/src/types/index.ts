@@ -90,6 +90,7 @@ export interface Reminder {
 }
 
 export interface AcademicTask extends Task {
+  total_reviews?: number;
   subject: string | null;
   content: string | null;
   summary: string | null;

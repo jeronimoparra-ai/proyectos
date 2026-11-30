@@ -103,7 +103,7 @@ export class ReviewService {
 
     const now = new Date();
     const dueToday = (tasks ?? []).filter((t) => {
-      if (!t.next_review_at) return false;
+      if (typeof t.next_review_at !== 'string') return false;
       return new Date(t.next_review_at) <= now;
     }).length;
 

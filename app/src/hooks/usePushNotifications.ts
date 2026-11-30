@@ -14,7 +14,7 @@ Notifications.setNotificationHandler({
     // Protección frente a asociaciones obsoletas:
     // Si no hay usuario activo o el destinatario garantizado no coincide con el usuario logueado,
     // silenciar y ocultar la notificación completamente.
-    if (!currentUser || (recipientUserId && recipientUserId !== currentUser.id)) {
+    if (!currentUser || recipientUserId !== currentUser.id) {
       return {
         shouldShowAlert: false,
         shouldPlaySound: false,
@@ -43,6 +43,15 @@ export function usePushNotifications() {
     const registrationUserId = user.id;
 
     try {
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('default', {
+          name: 'Default',
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: '#FF6B35',
+        });
+      }
+
       const { status: existingStatus } = await Notifications.getPermissionsAsync();
       let finalStatus = existingStatus;
 
@@ -75,26 +84,17 @@ export function usePushNotifications() {
       expoPushToken.current = tokenData.data;
       notificationService.setDevicePushToken(tokenData.data);
 
-      if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('default', {
-          name: 'Default',
-          importance: Notifications.AndroidImportance.MAX,
-          vibrationPattern: [0, 250, 250, 250],
-          lightColor: '#FF6B35',
-        });
-      }
-
+      await notificationService.flushPendingOperations(tokenData.data);
+      if (useAuthStore.getState().user?.id !== registrationUserId) return;
       try {
         await notificationService.registerPushToken(
           tokenData.data,
-          Platform.OS as 'android' | 'ios'
+          Platform.OS as 'android' | 'ios',
+          registrationUserId
         );
       } catch (err) {
         console.warn('[usePushNotifications] Failed to register push token with backend:', err);
       }
-
-      // Procesar desvinculaciones o bajas previas encoladas offline
-      await notificationService.flushPendingOperations().catch(() => {});
     } catch (err) {
       console.warn('[usePushNotifications] Error during push notification setup:', err);
     }
@@ -103,35 +103,7 @@ export function usePushNotifications() {
   useEffect(() => {
     if (!user) return;
 
-    registerForPushNotifications();
-
-    const subscription = Notifications.addNotificationReceivedListener((notification) => {
-      const currentUser = useAuthStore.getState().user;
-      const recipientUserId = notification.request.content.data?.recipientUserId as string | undefined;
-      if (recipientUserId && currentUser && recipientUserId !== currentUser.id) {
-        // Ignorar notificación de usuario anterior
-        return;
-      }
-      console.log('Notification received:', notification.request.content);
-    });
-
-    const responseSubscription = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        const currentUser = useAuthStore.getState().user;
-        const data = response.notification.request.content.data;
-        const recipientUserId = data?.recipientUserId as string | undefined;
-        if (recipientUserId && currentUser && recipientUserId !== currentUser.id) {
-          // No procesar tap de notificación obsoleta
-          return;
-        }
-        console.log('Notification tapped:', data);
-      }
-    );
-
-    return () => {
-      subscription.remove();
-      responseSubscription.remove();
-    };
+    void registerForPushNotifications();
   }, [user, registerForPushNotifications]);
 
   return { expoPushToken };

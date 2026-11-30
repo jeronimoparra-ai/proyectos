@@ -111,7 +111,7 @@ describe('AcademicTaskService - Atomic Creation', () => {
         p_topics: [{ name: 'Topic 1', description: 'Description 1' }],
       });
 
-      expect(result).toEqual(mockResult[0]);
+      expect(result).toEqual({ ...mockResult[0], id: mockResult[0].task_id });
     });
 
     it('handles empty materials and topics arrays', async () => {
@@ -140,7 +140,7 @@ describe('AcademicTaskService - Atomic Creation', () => {
         p_topics: [],
       });
 
-      expect(result).toEqual(mockResult[0]);
+      expect(result).toEqual({ ...mockResult[0], id: mockResult[0].task_id });
     });
 
     it('throws error when RPC returns error', async () => {

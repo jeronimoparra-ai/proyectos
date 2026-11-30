@@ -1,3 +1,4 @@
+import { parseTaskDay, toDateString, toTimeString } from '../utils/task-date';
 import { typography } from '../theme';
 import { useState, useEffect } from 'react';
 import {
@@ -17,23 +18,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TaskForm'>;
-
-function parseDateOrNull(dateStr: string | null): Date | null {
-  if (!dateStr) return null;
-  const d = new Date(dateStr);
-  return isNaN(d.getTime()) ? null : d;
-}
-
-function toDateString(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function toTimeString(date: Date): string {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-}
 
 export function TaskFormScreen({ navigation, route }: Props) {
   const { taskId } = route.params ?? {};
@@ -60,8 +44,8 @@ export function TaskFormScreen({ navigation, route }: Props) {
     if (selectedTask && taskId) {
       setTitle(selectedTask.title);
       setDescription(selectedTask.description ?? '');
-      setDueDate(parseDateOrNull(selectedTask.due_date));
-      setDueTime(parseDateOrNull(selectedTask.due_time));
+      setDueDate(parseTaskDay(selectedTask.due_date));
+      setDueTime(selectedTask.due_time ? new Date('2000-01-01T' + selectedTask.due_time) : null);
       setPriority(selectedTask.priority);
     }
   }, [selectedTask, taskId]);
@@ -78,8 +62,8 @@ export function TaskFormScreen({ navigation, route }: Props) {
         await updateTask(taskId, {
           title: title.trim(),
           description: description.trim() || undefined,
-          due_date: dueDate ? toDateString(dueDate) : undefined,
-          due_time: dueTime ? toTimeString(dueTime) : undefined,
+          due_date: dueDate ? toDateString(dueDate) : null,
+          due_time: dueTime ? toTimeString(dueTime) : null,
           priority,
         });
       } else {
