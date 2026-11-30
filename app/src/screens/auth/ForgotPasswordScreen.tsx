@@ -1,8 +1,11 @@
+import { NotebookCover } from '../../components/NotebookCover';
+import { typography } from '../../theme';
 import { useState } from 'react';
 import {
   View,
   Text,
   TextInput,
+  ScrollView,
   TouchableOpacity,
   StyleSheet,
   KeyboardAvoidingView,
@@ -66,7 +69,7 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordScreenProps) 
             We've sent a password reset link to {email}
           </Text>
           <AnimatedPressable
-            style={[styles.button, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+            style={[styles.button, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={() => navigation.navigate('Login')}
             accessibilityRole="button"
             accessibilityLabel="Back to sign in"
@@ -83,13 +86,13 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordScreenProps) 
       style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <View style={styles.content}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>Reset Password</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Enter your email address and we'll send you a link to reset your password
-          </Text>
+          <NotebookCover title="Reset Password" caption="Productivity App" />
         </View>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          Enter your email address and we'll send you a link to reset your password
+        </Text>
 
         <View style={styles.form}>
           <View style={styles.inputGroup}>
@@ -112,7 +115,7 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordScreenProps) 
           </View>
 
           <TouchableOpacity
-            style={[styles.button, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+            style={[styles.button, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={handleResetPassword}
             disabled={isLoading}
           >
@@ -132,7 +135,7 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordScreenProps) 
             </Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -144,17 +147,30 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'center',
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingVertical: 36,
+    justifyContent: 'center',
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     paddingHorizontal: 24,
   },
   header: {
-    marginBottom: 40,
+    marginBottom: 24,
   },
   title: {
-    fontSize: 32,
-    fontWeight: '700',
+    ...typography.heading,
+    fontSize: 34,
     marginBottom: 8,
   },
   subtitle: {
+    marginBottom: 20,
     fontSize: 16,
     lineHeight: 24,
   },

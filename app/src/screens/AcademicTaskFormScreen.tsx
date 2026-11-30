@@ -1,3 +1,4 @@
+import { typography } from '../theme';
 import { useState } from 'react';
 import {
   View,
@@ -165,7 +166,7 @@ export function AcademicTaskFormScreen({ navigation }: Props) {
         </View>
 
         <TouchableOpacity
-          style={[styles.saveButton, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+          style={[styles.saveButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
           onPress={handleSave}
           disabled={isSaving}
         >
@@ -194,8 +195,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
+    ...typography.heading,
+    fontSize: 30,
   },
   form: {
     padding: 16,

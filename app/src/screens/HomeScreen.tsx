@@ -1,3 +1,4 @@
+import { NotebookCover } from '../components/NotebookCover';
 import { useEffect } from 'react';
 import {
   View,
@@ -50,11 +51,15 @@ export function HomeScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.page}
       refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refreshHome} />}
     >
       <FadeSlideIn index={0}>
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
-          <Text style={[styles.greeting, { color: colors.text }]}>Welcome back!</Text>
+          <NotebookCover
+            title="Study planner"
+            caption={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+          />
         </View>
       </FadeSlideIn>
 
@@ -76,16 +81,16 @@ export function HomeScreen() {
 
       {reviewStats && (
         <FadeSlideIn index={1}>
-          <View style={styles.statsRow}>
-            <View style={[styles.statCard, { backgroundColor: colors.surface, borderRadius: borderRadius.lg }]}>
+          <View style={[styles.statsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.statCard}>
               <Text style={[styles.statValue, { color: colors.primary }]}>{reviewStats.totalTasks}</Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Academic Tasks</Text>
             </View>
-            <View style={[styles.statCard, { backgroundColor: colors.surface, borderRadius: borderRadius.lg }]}>
+            <View style={[styles.statCard, styles.statDivider, { borderColor: colors.border }]}>
               <Text style={[styles.statValue, { color: colors.warning }]}>{reviewStats.dueToday}</Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Due Today</Text>
             </View>
-            <View style={[styles.statCard, { backgroundColor: colors.surface, borderRadius: borderRadius.lg }]}>
+            <View style={[styles.statCard, styles.statDivider, { borderColor: colors.border }]}>
               <Text style={[styles.statValue, { color: colors.success }]}>{reviewStats.totalReviews}</Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Reviews</Text>
             </View>
@@ -172,6 +177,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  page: {
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+    paddingBottom: 24,
+  },
   loading: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -200,27 +211,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 16,
   },
-  greeting: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
   statsRow: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    gap: 12,
-    marginBottom: 16,
+    marginHorizontal: 16,
+    marginBottom: 20,
+    paddingVertical: 16,
+    borderWidth: 1,
+    borderRadius: 14,
   },
   statCard: {
     flex: 1,
-    padding: 16,
+    paddingHorizontal: 8,
     alignItems: 'center',
     gap: 4,
+  },
+  statDivider: {
+    borderLeftWidth: StyleSheet.hairlineWidth,
   },
   statValue: {
     fontSize: 24,
     fontWeight: '700',
   },
   statLabel: {
+    textAlign: 'center',
     fontSize: 12,
   },
   section: {

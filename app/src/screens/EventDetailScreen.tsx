@@ -1,3 +1,4 @@
+import { typography } from '../theme';
 import { useEffect } from 'react';
 import {
   View,
@@ -75,7 +76,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
         <View style={[styles.loading, { backgroundColor: colors.background }]}>
           <Text style={[styles.backButton, { color: colors.text }]}>{error || 'Failed to load event'}</Text>
           <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: colors.primary, width: 140, alignSelf: 'center', marginTop: 16 }]}
+            style={[styles.actionButton, { backgroundColor: colors.button, width: 140, alignSelf: 'center', marginTop: 16 }]}
             onPress={() => loadEvent(eventId)}
           >
             <Text style={styles.actionButtonText}>Retry</Text>
@@ -86,7 +87,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
           <View style={styles.content}>
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: colors.text }]}>{selectedEvent.title}</Text>
-          <View style={[styles.sourceBadge, { backgroundColor: (selectedEvent.source === 'google' ? '#EA4335' : colors.primary) + '20' }]}>
+          <View style={[styles.sourceBadge, { backgroundColor: (selectedEvent.source === 'google' ? '#EA4335' : colors.button) + '20' }]}>
             <Text style={[styles.sourceText, { color: selectedEvent.source === 'google' ? '#EA4335' : colors.primary }]}>
               {sourceLabels[selectedEvent.source]}
             </Text>
@@ -132,7 +133,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
 
         <View style={styles.actions}>
           <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+            style={[styles.actionButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={handleEdit}
           >
             <Text style={styles.actionButtonText}>Edit</Text>
@@ -176,8 +177,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    ...typography.heading,
+    fontSize: 26,
   },
   sourceBadge: {
     alignSelf: 'flex-start',

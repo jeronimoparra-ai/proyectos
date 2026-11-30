@@ -1,3 +1,4 @@
+import { typography } from '../theme';
 import { useEffect, useState } from 'react';
 import {
   View,
@@ -105,7 +106,7 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
         <View style={[styles.loading, { backgroundColor: colors.background }]}>
           <Text style={[styles.backButton, { color: colors.text }]}>{error || 'Failed to load task'}</Text>
           <AnimatedPressable
-            style={[styles.actionButton, { backgroundColor: colors.primary, width: 140, alignSelf: 'center', marginTop: 16 }]}
+            style={[styles.actionButton, { backgroundColor: colors.button, width: 140, alignSelf: 'center', marginTop: 16 }]}
             onPress={() => loadTask(taskId)}
             accessibilityRole="button"
             accessibilityLabel="Retry loading task"
@@ -196,7 +197,7 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
               placeholderTextColor={colors.textTertiary}
             />
             <TouchableOpacity
-              style={[styles.researchBtn, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+              style={[styles.researchBtn, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
               onPress={handleResearch}
               disabled={isSearching}
             >
@@ -240,7 +241,7 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
         <View style={styles.actions}>
           {!selectedTask.ai_processed_at && (
             <TouchableOpacity
-              style={[styles.actionButton, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+              style={[styles.actionButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
               onPress={handleProcess}
               disabled={isProcessing}
             >
@@ -293,8 +294,8 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    ...typography.heading,
+    fontSize: 26,
   },
   subject: {
     fontSize: 16,

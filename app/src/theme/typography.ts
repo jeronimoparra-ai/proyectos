@@ -8,6 +8,11 @@ const fontFamily = Platform.select({
 
 export const typography = {
   fontFamily,
+  heading: {
+    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' }),
+    fontWeight: '400' as const,
+    letterSpacing: -0.6,
+  },
   sizes: {
     xs: 12,
     sm: 14,

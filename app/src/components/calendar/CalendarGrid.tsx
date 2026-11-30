@@ -103,7 +103,7 @@ export function CalendarGrid({ selectedDate, currentDate, events, onDatePress }:
             key={index}
             style={[
               styles.dayCell,
-              day.isSelected && { backgroundColor: colors.primary, borderRadius: borderRadius.full },
+              day.isSelected && { backgroundColor: colors.button, borderRadius: borderRadius.full },
               day.isToday && !day.isSelected && { borderColor: colors.primary, borderWidth: 1, borderRadius: borderRadius.full },
             ]}
             onPress={() => onDatePress(day.date)}

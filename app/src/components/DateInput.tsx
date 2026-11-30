@@ -75,7 +75,7 @@ export function DateInput({ label, value, onChange, mode = 'date', placeholder, 
 
       {showPicker && Platform.OS === 'ios' && (
         <TouchableOpacity
-          style={[styles.doneButton, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+          style={[styles.doneButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
           onPress={() => setShowPicker(false)}
         >
           <Text style={styles.doneButtonText}>Done</Text>

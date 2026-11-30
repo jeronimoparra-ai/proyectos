@@ -1,8 +1,10 @@
+import { NotebookCover } from '../../components/NotebookCover';
 import { useState } from 'react';
 import {
   View,
   Text,
   TextInput,
+  ScrollView,
   TouchableOpacity,
   StyleSheet,
   KeyboardAvoidingView,
@@ -57,12 +59,9 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
       style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <View style={styles.content}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>Welcome Back</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Sign in to continue
-          </Text>
+          <NotebookCover title="Welcome Back" caption="Productivity App" />
         </View>
 
         <View style={styles.form}>
@@ -112,7 +111,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
           </TouchableOpacity>
 
           <AnimatedPressable
-            style={[styles.button, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+            style={[styles.button, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={handleLogin}
             disabled={isLoading}
             accessibilityRole="button"
@@ -134,7 +133,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             </Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -143,21 +142,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  content: {
-    flex: 1,
+  scrollContent: {
+    flexGrow: 1,
+    paddingVertical: 36,
     justifyContent: 'center',
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     paddingHorizontal: 24,
   },
   header: {
-    marginBottom: 40,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
+    marginBottom: 24,
   },
   form: {
     gap: 16,

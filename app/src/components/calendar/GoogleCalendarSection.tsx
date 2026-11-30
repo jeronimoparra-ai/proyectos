@@ -83,7 +83,7 @@ export function GoogleCalendarSection() {
       {(connected ? ['connect', 'sync', 'disconnect'] as const : ['connect'] as const).map(action => (
         <TouchableOpacity key={action} accessibilityRole="button" disabled={busy}
           onPress={() => void run(action)}
-          style={{ padding: 12, backgroundColor: colors.primary, borderRadius: 8, opacity: busy ? 0.5 : 1 }}>
+          style={{ padding: 12, backgroundColor: colors.button, borderRadius: 8, opacity: busy ? 0.5 : 1 }}>
           <Text style={{ color: '#fff' }}>{action === 'connect' ? (connected ? 'Reconnect Google' : 'Connect Google') : action === 'sync' ? 'Import events' : 'Disconnect'}</Text>
         </TouchableOpacity>
       ))}

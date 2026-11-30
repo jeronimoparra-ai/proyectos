@@ -1,3 +1,4 @@
+import { typography } from '../theme';
 import { useEffect, useState } from 'react';
 import {
   View,
@@ -44,7 +45,7 @@ export function AcademicScreen({ navigation }: TabScreenProps<'Academic'>) {
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
           <Text style={[styles.title, { color: colors.text }]}>Academic</Text>
           <AnimatedPressable
-            style={[styles.addButton, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+            style={[styles.addButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={handleCreateTask}
             accessibilityRole="button"
             accessibilityLabel="Create academic task"
@@ -107,8 +108,8 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
+    ...typography.heading,
+    fontSize: 30,
   },
   addButton: {
     flexDirection: 'row',

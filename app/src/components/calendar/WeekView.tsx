@@ -69,7 +69,7 @@ export function WeekView({ selectedDate, events, onDatePress, onEventPress }: We
               <View
                 style={[
                   styles.dayNumber,
-                  isToday && { backgroundColor: colors.primary, borderRadius: borderRadius.full },
+                  isToday && { backgroundColor: colors.button, borderRadius: borderRadius.full },
                 ]}
               >
                 <Text

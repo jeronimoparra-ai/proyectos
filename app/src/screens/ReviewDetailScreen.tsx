@@ -1,3 +1,4 @@
+import { typography } from '../theme';
 import { useEffect, useState } from 'react';
 import {
   View,
@@ -92,7 +93,7 @@ export function ReviewDetailScreen({ navigation, route }: Props) {
         <View style={[styles.loading, { backgroundColor: colors.background }]}>
           <Text style={[styles.backButton, { color: colors.text }]}>{error || 'No review available'}</Text>
           <TouchableOpacity
-            style={[styles.submitButton, { backgroundColor: colors.primary, width: 160, alignSelf: 'center', marginTop: 24 }]}
+            style={[styles.submitButton, { backgroundColor: colors.button, width: 160, alignSelf: 'center', marginTop: 24 }]}
             onPress={() => loadDueReviews(20)}
             disabled={isSubmitting}
           >
@@ -170,7 +171,7 @@ export function ReviewDetailScreen({ navigation, route }: Props) {
           style={[
             styles.submitButton,
             {
-              backgroundColor: selectedQuality !== null ? colors.primary : colors.surfaceVariant,
+              backgroundColor: selectedQuality !== null ? colors.button : colors.surfaceVariant,
               borderRadius: borderRadius.md,
             },
           ]}
@@ -261,8 +262,8 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
+    ...typography.heading,
+    fontSize: 22,
   },
   taskContent: {
     fontSize: 14,

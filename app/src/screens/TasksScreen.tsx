@@ -1,3 +1,4 @@
+import { typography } from '../theme';
 import { useEffect, useState } from 'react';
 import {
   View,
@@ -73,7 +74,7 @@ export function TasksScreen({ navigation }: TabScreenProps<'Tasks'>) {
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
           <Text style={[styles.title, { color: colors.text }]}>Tasks</Text>
           <AnimatedPressable
-            style={[styles.addButton, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+            style={[styles.addButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={handleCreateTask}
             accessibilityRole="button"
             accessibilityLabel="Create new task"
@@ -102,7 +103,7 @@ export function TasksScreen({ navigation }: TabScreenProps<'Tasks'>) {
                 style={[
                   styles.filterChip,
                   {
-                    backgroundColor: filters.status === filter.value ? colors.primary : colors.surfaceVariant,
+                    backgroundColor: filters.status === filter.value ? colors.button : colors.surfaceVariant,
                     borderRadius: borderRadius.full,
                   },
                 ]}
@@ -130,7 +131,7 @@ export function TasksScreen({ navigation }: TabScreenProps<'Tasks'>) {
         <View style={styles.empty}>
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{error}</Text>
           <AnimatedPressable
-            style={[styles.retryButton, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+            style={[styles.retryButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={() => loadTasks()}
             accessibilityRole="button"
             accessibilityLabel="Retry loading tasks"
@@ -174,8 +175,8 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
+    ...typography.heading,
+    fontSize: 30,
   },
   addButton: {
     flexDirection: 'row',

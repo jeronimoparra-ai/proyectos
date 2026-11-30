@@ -1,3 +1,4 @@
+import { NotebookCover } from '../../components/NotebookCover';
 import { useState } from 'react';
 import {
   View,
@@ -83,10 +84,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>Create Account</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Sign up to get started
-          </Text>
+          <NotebookCover title="Create Account" caption="Productivity App" />
         </View>
 
         <View style={styles.form}>
@@ -161,7 +159,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
           </View>
 
           <AnimatedPressable
-            style={[styles.button, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+            style={[styles.button, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={handleRegister}
             disabled={isLoading}
             accessibilityRole="button"
@@ -195,19 +193,14 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     paddingHorizontal: 24,
     paddingVertical: 40,
   },
   header: {
-    marginBottom: 40,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
+    marginBottom: 24,
   },
   form: {
     gap: 16,

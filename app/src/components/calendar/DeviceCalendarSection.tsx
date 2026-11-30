@@ -157,7 +157,7 @@ export function DeviceCalendarSection() {
         accessibilityRole="button"
         disabled={busy}
         onPress={() => void importEvents()}
-        style={{ padding: 12, backgroundColor: colors.primary, borderRadius: 8, opacity: busy ? 0.5 : 1 }}
+        style={{ padding: 12, backgroundColor: colors.button, borderRadius: 8, opacity: busy ? 0.5 : 1 }}
       >
         <Text style={{ color: '#fff' }}>Import events from this device</Text>
       </TouchableOpacity>
@@ -165,7 +165,7 @@ export function DeviceCalendarSection() {
         accessibilityRole="button"
         disabled={busy}
         onPress={() => void exportTasks()}
-        style={{ padding: 12, backgroundColor: colors.primary, borderRadius: 8, opacity: busy ? 0.5 : 1 }}
+        style={{ padding: 12, backgroundColor: colors.button, borderRadius: 8, opacity: busy ? 0.5 : 1 }}
       >
         <Text style={{ color: '#fff' }}>Add my tasks to this device</Text>
       </TouchableOpacity>

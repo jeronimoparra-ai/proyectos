@@ -1,3 +1,4 @@
+import { typography } from '../theme';
 import { useState, useEffect } from 'react';
 import {
   View,
@@ -135,7 +136,7 @@ export function SettingsScreen() {
             )}
           </View>
           <AnimatedPressable
-            style={[styles.editButton, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+            style={[styles.editButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={() => {
               if (isEditingName) {
                 handleSaveName();
@@ -166,7 +167,7 @@ export function SettingsScreen() {
               style={[
                 styles.themeOption,
                 {
-                  backgroundColor: colorScheme === option.value ? colors.primary : colors.surfaceVariant,
+                  backgroundColor: colorScheme === option.value ? colors.button : colors.surfaceVariant,
                   borderRadius: borderRadius.md,
                 },
               ]}
@@ -194,7 +195,7 @@ export function SettingsScreen() {
           <Text style={[styles.fieldValue, { color: colors.text, flex: 1 }]}>
             {unreadCount !== null ? `${unreadCount} unread` : 'Loading...'}
           </Text>
-          <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+          <View style={[styles.badge, { backgroundColor: colors.button }]}>
             <Text style={styles.badgeText}>{unreadCount ?? 0}</Text>
           </View>
         </View>
@@ -224,8 +225,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
+    ...typography.heading,
+    fontSize: 30,
     paddingHorizontal: 16,
     marginBottom: 16,
   },

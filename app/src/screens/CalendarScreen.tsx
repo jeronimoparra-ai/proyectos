@@ -1,3 +1,4 @@
+import { typography } from '../theme';
 import { eventOccursOnDay } from '../components/calendar/event-days';
 import { useEffect, useState } from 'react';
 import {
@@ -82,7 +83,7 @@ export function CalendarScreen({ navigation }: TabScreenProps<'Calendar'>) {
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
           <Text style={[styles.title, { color: colors.text }]}>Calendar</Text>
           <AnimatedPressable
-            style={[styles.addButton, { backgroundColor: colors.primary, borderRadius: borderRadius.md }]}
+            style={[styles.addButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
             onPress={handleCreateEvent}
             accessibilityRole="button"
             accessibilityLabel="Create event"
@@ -99,7 +100,7 @@ export function CalendarScreen({ navigation }: TabScreenProps<'Calendar'>) {
               style={[
                 styles.viewToggleBtn,
                 {
-                  backgroundColor: viewMode === mode ? colors.primary : colors.surfaceVariant,
+                  backgroundColor: viewMode === mode ? colors.button : colors.surfaceVariant,
                   borderRadius: borderRadius.md,
                 },
               ]}
@@ -201,8 +202,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
+    ...typography.heading,
+    fontSize: 30,
   },
   addButton: {
     flexDirection: 'row',
