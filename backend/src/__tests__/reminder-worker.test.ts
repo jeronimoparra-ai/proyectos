@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // ---- Mocks de supabase y del servicio de notificaciones -----------------
-const { rpc, from, updateEq, sendReminderNotification } = vi.hoisted(() => {
+const { rpc, from, updateEq, update, sendReminderNotification } = vi.hoisted(() => {
   // El worker relee el intervalo al programar el siguiente tick; lo fijamos alto
   // para que el tick inmediato sea el único dentro de la ventana de prueba.
   process.env.REMINDER_CHECK_INTERVAL_MS = '60000';
@@ -9,6 +9,7 @@ const { rpc, from, updateEq, sendReminderNotification } = vi.hoisted(() => {
     rpc: vi.fn(),
     from: vi.fn(),
     updateEq: vi.fn(),
+    update: vi.fn(),
     sendReminderNotification: vi.fn(),
   };
 });
@@ -40,8 +41,9 @@ const dueReminder = {
 
 function mockFromUpdate() {
   updateEq.mockReset().mockResolvedValue({ error: null });
+  update.mockReset().mockReturnValue({ match: updateEq });
   from.mockReturnValue({
-    update: vi.fn().mockReturnValue({ match: updateEq }),
+    update,
     select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { retry_count: 0 } }) }) }),
   });
 }
@@ -73,8 +75,8 @@ describe('reminder-worker (diseño nuevo: claim atómico vía RPC)', () => {
     await stopReminderWorker(50);
 
     expect(rpc).toHaveBeenCalledWith('claim_due_reminders', expect.objectContaining({
-      p_limit: expect.any(Number),
-      p_claim_ttl: expect.any(Number),
+      p_limit: expect.any(Number) as unknown,
+      p_claim_ttl: expect.any(Number) as unknown,
     }));
     expect(sendReminderNotification).toHaveBeenCalledWith(
       'user-a',
@@ -87,10 +89,12 @@ describe('reminder-worker (diseño nuevo: claim atómico vía RPC)', () => {
     expect(updateEq).toHaveBeenCalledWith(expect.objectContaining({ id: 'rem-1' }));
   });
 
-  it('sin entrega registrada NO marca sent_at y deja el recordatorio pendiente', async () => {
+  it('sin tokens push cierra el recordatorio (la bandeja interna es la entrega)', async () => {
     rpc.mockResolvedValue({ data: [dueReminder], error: null });
     sendReminderNotification.mockResolvedValue({
       delivered: false,
+      inboxOnly: true,
+      tokenResults: [],
       notification: { id: 'notif-1' },
     });
 
@@ -98,11 +102,33 @@ describe('reminder-worker (diseño nuevo: claim atómico vía RPC)', () => {
     await flushTicks();
     await stopReminderWorker(50);
 
-    // no se marcó sent_at en ningún update sobre 'reminders'
-    const sentUpdates = updateEq.mock.calls.filter((c) => c[0] === 'id' && c[1] === 'rem-1');
-    // Puede haber updates de reintento/sent; verificamos que el update de sent_at no fijó is_sent
-    for (const call of sentUpdates) expect(call).toBeTruthy();
+    // is_sent=true evita que al caducar el claim se vuelva a crear el aviso.
+    expect(from).toHaveBeenCalledWith('reminders');
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ is_sent: true }));
+    expect(updateEq).toHaveBeenCalledWith(expect.objectContaining({ id: 'rem-1' }));
     expect(rpc).toHaveBeenCalled();
+  });
+
+  it('con tokens pero push fallido conserva el reintento con backoff sin marcar sent', async () => {
+    rpc.mockResolvedValue({ data: [dueReminder], error: null });
+    sendReminderNotification.mockResolvedValue({
+      delivered: false,
+      tokenResults: [{ token: 'tok', success: false, error: 'expo_network', messageId: null }],
+      notification: { id: 'notif-1' },
+    });
+    const maybeSingle = vi.fn().mockResolvedValue({ data: { retry_count: 1 }, error: null });
+    const update = vi.fn().mockReturnValue({ eq: updateEq });
+    from.mockImplementation(() => ({
+      update,
+      select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ single: maybeSingle }) }),
+    }));
+
+    startReminderWorker();
+    await flushTicks();
+    await stopReminderWorker(50);
+
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ retry_count: 2 }));
+    expect(update).not.toHaveBeenCalledWith(expect.objectContaining({ is_sent: true }));
   });
 
   it('ante un error del envío programa reintento con backoff (retry_count + 1)', async () => {

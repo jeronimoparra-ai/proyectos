@@ -3,12 +3,6 @@
 # Rama canónica: master (histórico). El workflow también escucha main por
 # compatibilidad con un posible renombrado futuro.
 #
-# Regla de CI ante deuda ajena (T6b):
-#   Los jobs de lint y expo-doctor usan continue-on-error SOLO para la deuda
-#   preexistente registrada en el baseline. Cualquier regresión nueva dispara
-#   un fallo real. El script de regresión de lint compara el contador de errores
-#   con el baseline (191 errores / 5 warnings a 2026-11-14) y falla si sube.
-
 name: CI
 
 on:
@@ -53,36 +47,8 @@ jobs:
       - name: Tests (unit + mocks)
         run: npx vitest run
 
-      # Lint: falla solo si el número de problemas SUBE por encima del baseline
-      # registrado en T6b (191 errors / 5 warnings = 196 total a 2026-11-14).
-      # La deuda preexistente no bloquea CI; las regresiones sí.
-      - name: Lint — regresion guard
-        run: |
-          BASELINE_ERRORS=191
-          BASELINE_WARNS=5
-          BASELINE_TOTAL=$((BASELINE_ERRORS + BASELINE_WARNS))
-
-          # Capturar conteo actual
-          LINT_OUTPUT=$(npx eslint src --format json 2>/dev/null || true)
-          CURRENT_ERRORS=$(echo "$LINT_OUTPUT" | node -e "
-            const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));
-            console.log(d.reduce((s,f)=>s+f.errorCount,0));
-          ")
-          CURRENT_WARNS=$(echo "$LINT_OUTPUT" | node -e "
-            const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));
-            console.log(d.reduce((s,f)=>s+f.warningCount,0));
-          ")
-          CURRENT_TOTAL=$((CURRENT_ERRORS + CURRENT_WARNS))
-
-          echo "Baseline : ${BASELINE_ERRORS} errors / ${BASELINE_WARNS} warnings (${BASELINE_TOTAL} total)"
-          echo "Current  : ${CURRENT_ERRORS} errors / ${CURRENT_WARNS} warnings (${CURRENT_TOTAL} total)"
-
-          if [ "$CURRENT_TOTAL" -gt "$BASELINE_TOTAL" ]; then
-            echo "❌ REGRESION: lint problems increased from ${BASELINE_TOTAL} to ${CURRENT_TOTAL}"
-            exit 1
-          else
-            echo "✅ Lint within baseline (preexisting debt recorded, not masked)"
-          fi
+      - name: Lint del backend
+        run: npm run lint
 
       - name: Build
         run: npm run build
@@ -116,6 +82,9 @@ jobs:
 
       - name: Check Expo package compatibility
         run: npx expo install --check
+
+      - name: Mobile regression tests
+        run: npm test
 
       - name: Typecheck
         run: npx tsc --noEmit

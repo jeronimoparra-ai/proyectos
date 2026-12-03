@@ -84,6 +84,28 @@ describe('Account Isolation (RLS)', () => {
     }
   });
 
+  it('aísla subtareas y recordatorios por el propietario de la tarea', async () => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await asUser(client, userA);
+      await client.query("INSERT INTO subtasks (task_id, title) VALUES ($1, 'private')", [taskA]);
+      await asUser(client, userB);
+      expect((await client.query('SELECT id FROM subtasks WHERE task_id = $1', [taskA])).rowCount).toBe(0);
+      await client.query('SAVEPOINT before_subtask');
+      await expect(client.query(
+        "INSERT INTO subtasks (task_id, title) VALUES ($1, 'foreign')", [taskA],
+      )).rejects.toMatchObject({ code: '42501' });
+      await client.query('ROLLBACK TO SAVEPOINT before_subtask');
+      await expect(client.query(
+        'INSERT INTO reminders (task_id, user_id, remind_at) VALUES ($1, $2, now())', [taskA, userB],
+      )).rejects.toMatchObject({ code: '42501' });
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+  });
+
   it('Usuario B no lee academic_tasks de A', async () => {
     const client = await pool.connect();
     try {

@@ -38,6 +38,38 @@ describe('Push Failure Fixtures (SQL real)', () => {
     await closeTestPool();
   });
 
+  it('dos workers reservan recordatorios distintos aun con la primera transacción abierta', async () => {
+    const first = await pool.connect();
+    const second = await pool.connect();
+    try {
+      await asServiceRole(first);
+      await asServiceRole(second);
+      const task = await first.query<{ id: string }>(
+        "INSERT INTO tasks (user_id, title) VALUES ($1, 'Concurrent reminders') RETURNING id", [userA],
+      );
+      const ids = await first.query<{ id: string }>(
+        `INSERT INTO reminders (task_id, user_id, remind_at)
+         VALUES ($1, $2, now() - interval '2 minutes'), ($1, $2, now() - interval '1 minute')
+         RETURNING id`, [task.rows[0].id, userA],
+      );
+      await first.query('BEGIN');
+      await second.query('BEGIN');
+      await second.query("SET LOCAL lock_timeout = '2s'");
+      const claim = 'SELECT id FROM public.claim_due_reminders($1, 1, 300)';
+      const batchA = await first.query<{ id: string }>(claim, ['worker-a']);
+      const batchB = await second.query<{ id: string }>(claim, ['worker-b']);
+      expect(batchA.rows).toEqual([ids.rows[0]]);
+      expect(batchB.rows).toEqual([ids.rows[1]]);
+    } finally {
+      try {
+        await Promise.all([first.query('ROLLBACK'), second.query('ROLLBACK')]);
+      } finally {
+        first.release();
+        second.release();
+      }
+    }
+  });
+
   it('El único(token) global se respeta', async () => {
     const client = await pool.connect();
     try {

@@ -1,14 +1,16 @@
+import { parseQuery } from '../../utils/helpers';
+import { academicTaskQuerySchema } from './academic-task.schema';
 import { supabase } from '../../database/supabase';
 import { createAppError } from '../../middleware/error.middleware';
 import { aiService } from '../ai/ai.service';
 import type {
   CreateAcademicTaskInput,
   UpdateAcademicTaskInput,
-  AcademicTaskQueryInput,
 } from './academic-task.schema';
 
 export class AcademicTaskService {
-  async list(userId: string, query: AcademicTaskQueryInput) {
+  async list(userId: string, rawQuery: unknown) {
+    const query = parseQuery(academicTaskQuerySchema, rawQuery);
     let qb = supabase
       .from('academic_tasks')
       .select('*, study_materials (*), topics (*)', { count: 'exact' })
@@ -20,7 +22,7 @@ export class AcademicTaskService {
 
     const offset = (query.page - 1) * query.limit;
     qb = qb.range(offset, offset + query.limit - 1);
-    qb = qb.order('created_at', { ascending: false });
+    qb = qb.order('created_at', { ascending: false }).order('id', { ascending: true });
 
     const { data, error, count } = await qb;
 

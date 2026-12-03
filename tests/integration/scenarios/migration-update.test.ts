@@ -1,13 +1,14 @@
 /**
- * Migración incremental: datos de 001 se preservan al aplicar 002-010.
+ * Migración incremental: datos de 001 se preservan al aplicar 002-013.
  * Behaviour: applyMigrations incremental; existing stub only.
- * Instruction: MIGRACIÓN ... ACTUALIZACIÓN (001-010 sobre Postgres desechable).
+ * Instruction: MIGRACIÓN ... ACTUALIZACIÓN (001-013 sobre Postgres desechable).
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { closeTestPool, getTestPool, grantRoleMembership } from '../helpers/db';
 import {
   applyMigrations,
+  MIGRATION_FILES,
   bootstrapAuthSchema,
   insertAuthUser,
   resetPublicSchema,
@@ -65,6 +66,23 @@ describe('Migration Update', () => {
     );
     expect(rows).toHaveLength(1);
     expect(rows[0].title).toBe(taskTitle);
+  });
+
+  it('programa el primer repaso y conserva las fechas existentes', async () => {
+    const { rows } = await pool.query<{ title: string; due: boolean; preserved: boolean }>(
+      `SELECT title, next_review_at <= now() AS due,
+              next_review_at = '2040-01-01T12:00:00Z' AS preserved
+       FROM academic_tasks WHERE user_id = $1 ORDER BY title`, [userId]
+    );
+    expect(rows).toEqual([
+      { title: 'Never reviewed', due: true, preserved: false },
+      { title: 'Scheduled', due: false, preserved: true },
+    ]);
+    const fresh = await pool.query(
+      `INSERT INTO academic_tasks (user_id, title) VALUES ($1, 'New note')
+       RETURNING next_review_at <= now() AS due`, [userId]
+    );
+    expect(fresh.rows[0].due).toBe(true);
   });
 
   it('crea tablas nuevas sin borrar datos previos', async () => {

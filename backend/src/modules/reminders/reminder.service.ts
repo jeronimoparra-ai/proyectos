@@ -46,6 +46,7 @@ export class ReminderService {
       .select('id, user_id')
       .eq('id', input.task_id)
       .eq('user_id', userId)
+      .is('deleted_at', null)
       .single();
 
     if (taskError || !task) {
@@ -131,7 +132,6 @@ export class ReminderService {
       .from('reminders')
       .update({ attempts: next, last_error: error })
       .eq('id', reminderId);
-    console.log('[worker] reminder.service incrementAttempts: reminderId:', reminderId, 'next:', next, 'updateError:', updateError?.message);
     if (updateError) throw createAppError(updateError.message, 500, 'DB_ERROR');
   }
 

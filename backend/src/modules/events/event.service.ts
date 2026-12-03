@@ -1,9 +1,12 @@
+import { parseQuery } from '../../utils/helpers';
+import { eventQuerySchema } from './event.schema';
 import { supabase } from '../../database/supabase';
 import { createAppError } from '../../middleware/error.middleware';
-import type { CreateEventInput, UpdateEventInput, EventQueryInput } from './event.schema';
+import type { CreateEventInput, UpdateEventInput } from './event.schema';
 
 export class EventService {
-  async list(userId: string, query: EventQueryInput) {
+  async list(userId: string, rawQuery: unknown) {
+    const query = parseQuery(eventQuerySchema, rawQuery);
     let qb = supabase
       .from('events')
       .select('*, categories (*)', { count: 'exact' })
@@ -18,7 +21,7 @@ export class EventService {
 
     const offset = (query.page - 1) * query.limit;
     qb = qb.range(offset, offset + query.limit - 1);
-    qb = qb.order('start_date', { ascending: true });
+    qb = qb.order('start_date', { ascending: true }).order('id', { ascending: true });
 
     const { data, error, count } = await qb;
 

@@ -1,14 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { NotificationService } from '../modules/notifications/notification.service';
-import { supabase } from '../database/supabase';
 
-vi.mock('../database/supabase', () => {
-  return {
-    supabase: {
-      from: vi.fn(),
-    },
-  };
-});
+const { from } = vi.hoisted(() => ({ from: vi.fn<(table: string) => unknown>() }));
+vi.mock('../database/supabase', () => ({ supabase: { from } }));
 
 describe('Mobile Push & Multi-Device Session Acceptance Criteria', () => {
   let service: NotificationService;
@@ -31,22 +25,22 @@ describe('Mobile Push & Multi-Device Session Acceptance Criteria', () => {
     dbPushTokens = [];
 
     // Realistic mock of Supabase chaining for push_tokens table
-    vi.mocked(supabase.from).mockImplementation((table: string) => {
-      if (table !== 'push_tokens') return {} as any;
+    from.mockImplementation((table: string) => {
+      if (table !== 'push_tokens') return {};
 
       return {
         select: vi.fn(() => {
           return {
-            eq: vi.fn((col1: string, val1: any) => {
+            eq: vi.fn((col1: keyof DbTokenRow, val1: unknown) => {
               return {
-                maybeSingle: vi.fn(async () => {
-                  const found = dbPushTokens.find((r) => (r as any)[col1] === val1);
+                maybeSingle: vi.fn(() => {
+                  const found = dbPushTokens.find((r) => r[col1] === val1);
                   return { data: found ? { ...found } : null, error: null };
                 }),
-                eq: vi.fn((col2: string, val2: any) => {
+                eq: vi.fn((col2: keyof DbTokenRow, val2: unknown) => {
                   // e.g. .eq('user_id', userId).eq('active', true)
                   const filtered = dbPushTokens.filter(
-                    (r) => (r as any)[col1] === val1 && (r as any)[col2] === val2
+                    (r) => r[col1] === val1 && r[col2] === val2
                   );
                   return Promise.resolve({ data: filtered.map((f) => ({ ...f })), error: null });
                 }),
@@ -54,14 +48,14 @@ describe('Mobile Push & Multi-Device Session Acceptance Criteria', () => {
             }),
           };
         }),
-        upsert: vi.fn((row: Partial<DbTokenRow>, options?: { onConflict: string }) => {
+        upsert: vi.fn((row: Partial<DbTokenRow>, options?: { onConflict: keyof DbTokenRow }) => {
           return {
             select: vi.fn(() => ({
-              single: vi.fn(async () => {
+              single: vi.fn(() => {
                 const conflictTarget = options?.onConflict ?? 'token';
-                const conflictVal = (row as any)[conflictTarget];
+                const conflictVal = row[conflictTarget];
                 const existingIndex = dbPushTokens.findIndex(
-                  (r) => (r as any)[conflictTarget] === conflictVal
+                  (r) => r[conflictTarget] === conflictVal
                 );
 
                 if (existingIndex >= 0) {
@@ -90,20 +84,20 @@ describe('Mobile Push & Multi-Device Session Acceptance Criteria', () => {
           };
         }),
         delete: vi.fn(() => ({
-          eq: vi.fn((col1: string, val1: any) => ({
-            eq: vi.fn(async (col2: string, val2: any) => {
+          eq: vi.fn((col1: keyof DbTokenRow, val1: unknown) => ({
+            eq: vi.fn((col2: keyof DbTokenRow, val2: unknown) => {
               dbPushTokens = dbPushTokens.filter(
-                (r) => !((r as any)[col1] === val1 && (r as any)[col2] === val2)
+                (r) => !(r[col1] === val1 && r[col2] === val2)
               );
               return { data: null, error: null };
             }),
           })),
         })),
         update: vi.fn((updates: Partial<DbTokenRow>) => ({
-          eq: vi.fn((col1: string, val1: any) => ({
-            eq: vi.fn(async (col2: string, val2: any) => {
+          eq: vi.fn((col1: keyof DbTokenRow, val1: unknown) => ({
+            eq: vi.fn((col2: keyof DbTokenRow, val2: unknown) => {
               dbPushTokens = dbPushTokens.map((r) => {
-                if ((r as any)[col1] === val1 && (r as any)[col2] === val2) {
+                if (r[col1] === val1 && r[col2] === val2) {
                   return { ...r, ...updates };
                 }
                 return r;
@@ -112,7 +106,7 @@ describe('Mobile Push & Multi-Device Session Acceptance Criteria', () => {
             }),
           })),
         })),
-      } as any;
+      };
     });
   });
 

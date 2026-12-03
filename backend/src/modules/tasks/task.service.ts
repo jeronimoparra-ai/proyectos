@@ -1,13 +1,12 @@
+import { parseQuery } from '../../utils/helpers';
 import { supabase } from '../../database/supabase';
 import { createAppError } from '../../middleware/error.middleware';
 import { taskQuerySchema } from './task.schema';
-import type { CreateTaskInput, UpdateTaskInput, TaskQueryInput } from './task.schema';
+import type { CreateTaskInput, UpdateTaskInput } from './task.schema';
 
 export class TaskService {
-  async list(userId: string, rawQuery: TaskQueryInput) {
-    // req.query llega sin validar (parseQuery es solo un cast): sin page/limit
-    // el range sería NaN-NaN y PostgREST devolvería count>0 con data=[].
-    const query = taskQuerySchema.parse(rawQuery);
+  async list(userId: string, rawQuery: unknown) {
+    const query = parseQuery(taskQuerySchema, rawQuery);
 
     let qb = supabase
       .from('tasks')
@@ -29,7 +28,7 @@ export class TaskService {
     const offset = (query.page - 1) * query.limit;
     qb = qb.range(offset, offset + query.limit - 1);
     qb = qb.order('due_date', { ascending: true, nullsFirst: false });
-    qb = qb.order('created_at', { ascending: false });
+    qb = qb.order('created_at', { ascending: false }).order('id', { ascending: true });
 
     const { data, error, count } = await qb;
 
@@ -94,7 +93,7 @@ export class TaskService {
       if (tagError) throw createAppError(tagError.message, 500, 'DB_ERROR');
     }
 
-    return data as { id: string; [key: string]: unknown };
+    return data;
   }
 
   async update(userId: string, taskId: string, input: UpdateTaskInput) {
@@ -134,7 +133,7 @@ export class TaskService {
       }
     }
 
-    return data as { id: string; [key: string]: unknown };
+    return data;
   }
 
   async softDelete(userId: string, taskId: string) {

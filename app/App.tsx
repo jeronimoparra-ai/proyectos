@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from './src/navigation';
 import { useTheme } from './src/hooks';
+import { useSavedTheme } from './src/hooks/useSavedTheme';
 import { usePushNotifications } from './src/hooks/usePushNotifications';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ConfigErrorScreen } from './src/components/ConfigErrorScreen';
@@ -18,6 +19,7 @@ export default function App() {
 }
 
 function AppContent() {
+  useSavedTheme();
   const { isDark } = useTheme();
 
   // Los hooks no pueden llamarse condicionalmente: se ejecuta antes del guard.

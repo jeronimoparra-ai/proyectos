@@ -1,3 +1,4 @@
+import { eventFormDates } from '../../utils/event-form-dates';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../hooks';
 import { AnimatedPressable } from '../AnimatedPressable';
@@ -17,8 +18,7 @@ const sourceColors: Record<string, string> = {
 export function EventCard({ event, onPress }: EventCardProps) {
   const { colors, borderRadius } = useTheme();
 
-  const startTime = new Date(event.start_date);
-  const endTime = new Date(event.end_date);
+  const { startDate, endDate } = eventFormDates(event);
 
   const formatTime = (date: Date) => {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -38,15 +38,15 @@ export function EventCard({ event, onPress }: EventCardProps) {
       ]}
       onPress={() => onPress(event)}
       accessibilityRole="button"
-      accessibilityLabel={`Event: ${event.title}`}
+      accessibilityLabel={`${event.title}, ${startDate.toLocaleDateString()}, ${isAllDay ? 'all day' : formatTime(startDate)}`}
     >
       <View style={styles.timeColumn}>
         {isAllDay ? (
           <Text style={[styles.timeText, { color: colors.primary }]}>All Day</Text>
         ) : (
           <>
-            <Text style={[styles.timeText, { color: colors.text }]}>{formatTime(startTime)}</Text>
-            <Text style={[styles.timeText, { color: colors.textTertiary }]}>→ {formatTime(endTime)}</Text>
+            <Text style={[styles.timeText, { color: colors.text }]}>{formatTime(startDate)}</Text>
+            <Text style={[styles.timeText, { color: colors.textTertiary }]}>→ {formatTime(endDate)}</Text>
           </>
         )}
       </View>

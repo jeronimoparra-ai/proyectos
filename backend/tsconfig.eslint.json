@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["node", "vitest/globals"], "noEmit": true, "rootDir": ".", "module": "ESNext", "moduleResolution": "Bundler" },
+  "exclude": ["node_modules", "dist"]
+}

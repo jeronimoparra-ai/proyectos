@@ -1,14 +1,13 @@
 import { vi } from 'vitest';
-import { getStringParam, parseQuery } from '../utils/helpers';
+import { getStringParam } from '../utils/helpers';
 import { taskService } from '../modules/tasks/task.service';
-import type { TaskQueryInput } from '../modules/tasks/task.schema';
+import { eventService } from '../modules/events/event.service';
+import { academicTaskService } from '../modules/academic/academic-task.service';
 
-// Regresión: el controller pasa req.query sin validar, de modo que list()
-// recibe page/limit undefined. El mock emula a PostgREST: con offset/limit
-// NaN devuelve count=1 pero data=[] (exactamente el bug de producción).
-const { mockFrom, mockRange } = vi.hoisted(() => ({
+const { mockFrom, mockRange, mockOrder } = vi.hoisted(() => ({
   mockFrom: vi.fn(),
   mockRange: vi.fn(),
+  mockOrder: vi.fn(),
 }));
 
 vi.mock('../database/supabase', () => ({
@@ -40,21 +39,7 @@ describe('getStringParam', () => {
   });
 });
 
-describe('parseQuery', () => {
-  it('casts query object to target type', () => {
-    const query = { page: '1', search: 'test' };
-    const result = parseQuery<{ page: string; search: string }>(query);
-    expect(result.page).toBe('1');
-    expect(result.search).toBe('test');
-  });
-
-  it('handles empty objects', () => {
-    const result = parseQuery<Record<string, unknown>>({});
-    expect(result).toEqual({});
-  });
-});
-
-describe('TaskService.list - tarea sin categoría y due_date null', () => {
+describe('Paginación de los listados', () => {
   const task = {
     id: '1e4e8234-f5d9-4bc1-898a-23260b67ec1d',
     title: 'Bug repro task',
@@ -75,7 +60,7 @@ describe('TaskService.list - tarea sin categoría y due_date null', () => {
         rangeArgs = [from, to];
         return chain;
       }),
-      order: vi.fn(() => chain),
+      order: mockOrder.mockImplementation(() => chain),
       then: (resolve: (value: unknown) => void) => {
         const [from, to] = rangeArgs;
         const valid = typeof from === 'number' && typeof to === 'number'
@@ -92,7 +77,7 @@ describe('TaskService.list - tarea sin categoría y due_date null', () => {
   });
 
   it('devuelve la tarea cuando no se envían page ni limit', async () => {
-    const result = await taskService.list('user-1', {} as TaskQueryInput);
+    const result = await taskService.list('user-1', {});
 
     expect(mockRange).toHaveBeenCalledWith(0, 19);
     expect(result.tasks).toEqual([task]);
@@ -105,11 +90,44 @@ describe('TaskService.list - tarea sin categoría y due_date null', () => {
     const result = await taskService.list('user-1', {
       page: '2',
       limit: '10',
-    } as unknown as TaskQueryInput);
+    });
 
     expect(mockRange).toHaveBeenCalledWith(10, 19);
     expect(result.tasks).toEqual([task]);
     expect(result.page).toBe(2);
     expect(result.limit).toBe(10);
   });
+
+  it('desempata las tareas académicas de la misma fecha por id', async () => {
+    await academicTaskService.list('user-1', {});
+    expect(mockOrder.mock.calls).toEqual([
+      ['created_at', { ascending: false }],
+      ['id', { ascending: true }],
+    ]);
+  });
+
+  for (const [name, service, limit] of [
+    ['eventos', eventService, 50],
+    ['tareas académicas', academicTaskService, 20],
+    ['tareas', taskService, 20],
+  ] as const) {
+    it(`aplica paginación predeterminada para ${name}`, async () => {
+      const result = await service.list('user-1', {});
+      expect(mockRange).toHaveBeenCalledWith(0, limit - 1);
+      expect(result).toMatchObject({ page: 1, limit, total: 1 });
+    });
+
+    it(`calcula el rango de una página explícita para ${name}`, async () => {
+      const result = await service.list('user-1', { page: '3', limit: '10' });
+      expect(mockRange).toHaveBeenCalledWith(20, 29);
+      expect(result).toMatchObject({ page: 3, limit: 10 });
+    });
+
+    it(`rechaza la paginación inválida antes de consultar ${name}`, async () => {
+      await expect(service.list('user-1', { limit: '101' })).rejects.toMatchObject({
+        statusCode: 400, code: 'VALIDATION_ERROR',
+      });
+      expect(mockFrom).not.toHaveBeenCalled();
+    });
+  }
 });

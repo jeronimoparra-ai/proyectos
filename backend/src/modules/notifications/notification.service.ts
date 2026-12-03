@@ -3,7 +3,10 @@ import { env } from '../../config/env';
 import { createAppError } from '../../middleware/error.middleware';
 import type { RegisterPushTokenInput } from './notification.schema';
 
-const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+// URL configurable para poder validar el contrato con un transporte simulado
+// local (por ejemplo, un servidor HTTP de pruebas) sin tocar el push real.
+const EXPO_PUSH_URL =
+  process.env.EXPO_PUSH_URL ?? 'https://exp.host/--/api/v2/push/send';
 
 // Defaults seguros: acepta valores con guiones bajos como separadores de miles
 // (p.ej. '15_000') o números normales; nunca devuelve NaN.
@@ -51,6 +54,43 @@ export class NotificationService {
 
     if (error) throw createAppError(error.message, 500, 'DB_ERROR');
     return notification as { id: string; [key: string]: unknown };
+  }
+
+  /**
+   * Busca el aviso interno ya creado para un recordatorio concreto.
+   *
+   * El worker puede reclamar dos veces el mismo recordatorio (por ejemplo, si
+   * el claim caduca antes de marcarlo como enviado). En ese caso debe reutilizar
+   * el aviso existente y reintentar solo el push, nunca insertar otra fila que
+   * duplique la bandeja del usuario.
+   */
+  async findReminderNotification(
+    userId: string,
+    reminderId: string
+  ): Promise<{ id: string } | null> {
+    const response = await supabase
+      .from('notifications')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('type', 'reminder')
+      .eq('data->>reminderId', reminderId)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    const { data, error } = response as {
+      data: { id: string } | null;
+      error: Error | null;
+    };
+
+    if (error) {
+      // Si la lectura falla no bloqueamos el aviso: el peor caso es el
+      // comportamiento anterior (una fila nueva por intento), que el worker
+      // acota marcando el recordatorio como enviado.
+      console.error('No se pudo buscar el aviso del recordatorio:', error.message);
+      return null;
+    }
+    return data;
   }
 
   // --- ENVÍO hacia Expo con timeout y manejo por token ---------------

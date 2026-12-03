@@ -1,3 +1,4 @@
+import { invalidateSessionUpdates } from './session-updates';
 import { useAuthStore } from './useAuthStore';
 import { useTaskStore } from './useTaskStore';
 import { useEventStore } from './useEventStore';
@@ -16,6 +17,7 @@ export { useReviewStore } from './useReviewStore';
  * selecciones y filtros para evitar fuga de estado entre sesiones.
  */
 export function clearAllUserStores() {
+  invalidateSessionUpdates();
   useTaskStore.getState().reset();
   useEventStore.getState().reset();
   useAcademicTaskStore.getState().reset();

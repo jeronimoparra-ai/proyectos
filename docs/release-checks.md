@@ -5,7 +5,7 @@ Documento informativo. No modifica la app ni el backend. Rama de referencia: `ma
 ## 1) Disparar el build firmado en GitHub Actions
 
 `.github/workflows/build-apk.yml` (workflow_dispatch, o push de tag `v*`) ejecuta primero
-un gate de validación (`validate`: typecheck y tests backend, lint con regresión guard,
+un gate de validación (`validate`: typecheck y tests backend, lint sin errores ni advertencias,
 expo-doctor no bloqueante, build backend). Si falla, no se compila el APK.
 
 ```bash
@@ -65,7 +65,6 @@ puede no coincidir — usar `grep -i productivity` o `grep jerodev`. Comprobar q
 - Google OAuth y la instalación/uso del APK real necesitan dispositivo físico: el CI/emulador no valida redirect URIs, keystore ni permisos reales.
 - APK firmado ≠ regresión completa en device: validar manualmente login, calendario (T3) y reminders (T5).
 - Sin EXPO_PUBLIC_* el APK se publica igualmente con pantalla de configuración incompleta.
-- Lint backend congelado con regresión guard (191 errores + 5 warnings de baseline); no es deuda resuelta.
 - expo-doctor no bloqueante (mismatch expo 57.0.32 vs ~57.0.33).
 - La keystore vive solo en secrets de CI; perderla impide actualizar la app instalada.
 

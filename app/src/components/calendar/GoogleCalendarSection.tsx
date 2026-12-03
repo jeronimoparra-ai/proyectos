@@ -3,19 +3,16 @@ import { ActivityIndicator, Platform, Text, TouchableOpacity, View } from 'react
 import { supabase } from '../../services/supabase';
 import { useTheme } from '../../hooks/useTheme';
 
-const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api';
+import { apiClient } from '../../services/api';
+
 async function calendarRequest<T>(path: string, body?: unknown): Promise<T> {
   const session = await supabase?.auth.getSession();
   const token = session?.data.session?.access_token;
   if (!token) throw new Error('Sign in before connecting Google Calendar.');
-  const response = await fetch(`${baseUrl}/google/${path}`, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message ?? 'Calendar request failed. Please retry.');
-  return data as T;
+  const endpoint = '/google/' + path;
+  return body === undefined
+    ? apiClient.get<T>(endpoint, token)
+    : apiClient.post<T>(endpoint, body, token);
 }
 
 // Mount in SettingsScreen. Callback parameters survive until Settings is opened.

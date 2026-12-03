@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { eventService } from './event.service';
-import type { CreateEventInput, UpdateEventInput, EventQueryInput } from './event.schema';
+import type { CreateEventInput, UpdateEventInput } from './event.schema';
 import type { AuthenticatedRequest } from '../../middleware/auth.middleware';
-import { getStringParam, parseQuery } from '../../utils/helpers';
+import { getStringParam } from '../../utils/helpers';
 
 export class EventController {
   async list(req: Request, res: Response, next: NextFunction) {
@@ -10,7 +10,7 @@ export class EventController {
       const userId = (req as AuthenticatedRequest).userId!;
       const result = await eventService.list(
         userId,
-        parseQuery<EventQueryInput>(req.query)
+        req.query
       );
       res.json(result);
     } catch (error) {

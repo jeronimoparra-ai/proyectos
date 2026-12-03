@@ -113,7 +113,6 @@ export async function stopReminderWorker(graceMs: number = SHUTDOWN_GRACE_MS): P
   while (batchCount > 0 && Date.now() < deadline) {
     await sleep(100);
   }
-  console.log('Trabajador de recordatorios detenido.');
 }
 
 // ---------------------------------------------------------------
@@ -210,8 +209,11 @@ async function scheduleRetry(reminderId: string, error: unknown): Promise<void> 
   }
   const retryCount = (data as { retry_count: number } | null)?.retry_count ?? 0;
   if (retryCount >= MAX_RETRY_ATTEMPTS) {
+    // Sin reintentos disponibles: cerrar el recordatorio para que el claim no
+    // lo reclame para siempre. El aviso interno permanece visible en la bandeja.
+    await markReminderSent(reminderId);
     console.error(
-      `Recordatorio ${reminderId} agotó ${MAX_RETRY_ATTEMPTS} reintentos. Abandonando hasta reinicio.`
+      `Recordatorio ${reminderId} agotó ${MAX_RETRY_ATTEMPTS} reintentos; se cierra sin reclamar más.`
     );
     return;
   }

@@ -13,7 +13,7 @@ name: Build APK
 # antes de que el job de compilación arranque. El gate ejecuta:
 #   - typecheck del backend (tsc --noEmit)
 #   - typecheck de la app (tsc --noEmit)
-#   - lint del backend con regresión guard (no sube por encima del baseline)
+#   - lint del backend sin errores ni advertencias
 #   - expo-doctor (documentado: expo 57.0.32 vs ~57.0.33 — no bloqueante)
 #   - build del backend (tsc → dist/)
 # Si cualquiera falla, el APK no se compila ni se publica.
@@ -78,28 +78,9 @@ jobs:
         run: npx vitest run
         working-directory: backend
 
-      # Lint: falla si el número TOTAL de problemas sube por encima del
-      # baseline registrado en T6b (191 errors + 5 warnings = 196 total).
-      - name: Backend — lint regresion guard
+      - name: Backend — lint
         working-directory: backend
-        run: |
-          BASELINE_TOTAL=196
-          LINT_OUTPUT=$(npx eslint src --format json 2>/dev/null || true)
-          CURRENT_ERRORS=$(echo "$LINT_OUTPUT" | node -e "
-            const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));
-            console.log(d.reduce((s,f)=>s+f.errorCount,0));
-          ")
-          CURRENT_WARNS=$(echo "$LINT_OUTPUT" | node -e "
-            const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf8'));
-            console.log(d.reduce((s,f)=>s+f.warningCount,0));
-          ")
-          CURRENT_TOTAL=$((CURRENT_ERRORS + CURRENT_WARNS))
-          echo "Baseline: ${BASELINE_TOTAL} | Current: ${CURRENT_TOTAL}"
-          if [ "$CURRENT_TOTAL" -gt "$BASELINE_TOTAL" ]; then
-            echo "❌ Lint regression: ${CURRENT_TOTAL} > ${BASELINE_TOTAL}"
-            exit 1
-          fi
-          echo "✅ Lint within baseline"
+        run: npm run lint
 
       - name: Backend — build
         run: npm run build
@@ -119,6 +100,10 @@ jobs:
         run: |
           node --experimental-strip-types --test tests/*.test.mjs
           npx expo install --check
+
+      - name: App — mobile regression tests
+        run: npm test
+        working-directory: app
 
       - name: App — typecheck
         run: npx tsc --noEmit
@@ -279,8 +264,8 @@ jobs:
             APK generado automáticamente desde `${{ github.sha }}`.
 
             ✅ Este APK pasó el gate de validación completo:
-            - Backend: typecheck + tests + lint (baseline) + build
-            - App: typecheck
+            - Backend: typecheck + tests + lint + build
+            - App: typecheck + tests
 
             Instalación: descarga el archivo, permite orígenes desconocidos e instala.
 

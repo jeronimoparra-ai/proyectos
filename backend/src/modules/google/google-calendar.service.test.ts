@@ -1,8 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calendarDatabase, databaseClient } from '../../../tests/support/calendar-db';
 import type { PGlite } from '@electric-sql/pglite';
-const mock = vi.hoisted(() => ({ client: null as any }));
-vi.mock('../../database/supabase', () => { const p = new Proxy({}, { get: (_, key) => mock.client[key] }); return { supabase: p, createServiceClient: () => p }; });
+const mock = vi.hoisted(() => ({ client: undefined as ReturnType<typeof databaseClient> | undefined }));
+vi.mock('../../database/supabase', () => {
+  const client = {
+    from: (table: string) => mock.client!.from(table),
+    rpc: (name: string, args: Record<string, unknown>) => mock.client!.rpc(name, args),
+  };
+  return { supabase: client, createServiceClient: () => client };
+});
 vi.mock('../../config/env', () => ({ env: { googleClientId: 'test-client', googleClientSecret: 'test-only-secret', googleRedirectUri: 'http://localhost:8081/' } }));
 import { GoogleCalendarService, mapGoogleEvent } from './google-calendar.service';
 const user = '11111111-1111-4111-8111-111111111111';
@@ -28,7 +34,7 @@ afterAll(async () => { vi.unstubAllGlobals(); await db?.close(); });
 beforeEach(async () => {
   await db.exec('DELETE FROM calendar_oauth_states; DELETE FROM calendar_integrations; DELETE FROM events;');
   phase = 'events'; refresh = 'refresh-1'; google.mockReset();
-  google.mockImplementation(async (url: string, init: RequestInit) => {
+  google.mockImplementation((url: string, init: RequestInit) => {
     if (url === 'https://oauth2.googleapis.com/token') return Response.json({ access_token: 'access', refresh_token: refresh, expires_in: 3600, scope });
     const parsed = new URL(url);
     expect(parsed.origin).toBe('https://www.googleapis.com');
@@ -99,11 +105,11 @@ describe('OAuth with PostgreSQL and mocked Google APIs', () => {
     await connect();
     await Promise.all([service.syncEvents(user), service.syncEvents(user)]);
     expect((await db.query('SELECT * FROM events')).rows).toHaveLength(2);
-    const day = (await db.query<any>("SELECT *, end_day - start_day AS days FROM events WHERE external_id = 'day'")).rows[0];
+    const day = (await db.query<{ days: number; end_date: Date; time_zone: string }>("SELECT *, end_day - start_day AS days FROM events WHERE external_id = 'day'")).rows[0];
     expect(day.days).toBe(2);
     expect(day.end_date.toISOString()).toBe('2026-11-15T00:00:00.000Z');
     expect(day.time_zone).toBe('America/Bogota');
-    const timed = (await db.query<any>("SELECT * FROM events WHERE external_id = 'timed'")).rows[0];
+    const timed = (await db.query<{ start_date: Date }>("SELECT * FROM events WHERE external_id = 'timed'")).rows[0];
     expect(timed.start_date.toISOString()).toBe('2026-11-13T14:00:00.000Z');
     phase = 'cancel'; await service.syncEvents(user); await service.syncEvents(user);
     expect((await db.query('SELECT * FROM events WHERE deleted_at IS NULL')).rows).toHaveLength(1);
@@ -156,19 +162,22 @@ describe('OAuth with PostgreSQL and mocked Google APIs', () => {
 import { eventOccursOnDay } from '../../../tests/support/event-days';
 it('renders floating all-day dates in every occupied day, excluding the last day', () => {
   const event = mapGoogleEvent(allDay);
-  expect(eventOccursOnDay(event as any, new Date(2026, 10, 12))).toBe(false);
-  expect(eventOccursOnDay(event as any, new Date(2026, 10, 13))).toBe(true);
-  expect(eventOccursOnDay(event as any, new Date(2026, 10, 14))).toBe(true);
-  expect(eventOccursOnDay(event as any, new Date(2026, 10, 15))).toBe(false);
+  if (!event.start_date) throw new Error('Expected an event interval');
+  const interval = { ...event, start_date: event.start_date };
+  expect(eventOccursOnDay(interval, new Date(2026, 10, 12))).toBe(false);
+  expect(eventOccursOnDay(interval, new Date(2026, 10, 13))).toBe(true);
+  expect(eventOccursOnDay(interval, new Date(2026, 10, 14))).toBe(true);
+  expect(eventOccursOnDay(interval, new Date(2026, 10, 15))).toBe(false);
 });
 
-import express from 'express';
+import express, { type NextFunction, type Response as ExpressResponse } from 'express';
+import type { AuthenticatedRequest } from '../../middleware/auth.middleware';
 import type { AddressInfo } from 'node:net';
 import { googleCalendarRoutes } from './google-calendar.routes';
 import { errorHandler } from '../../middleware/error.middleware';
 const httpFetch = globalThis.fetch;
 vi.mock('../../middleware/auth.middleware', () => ({
-  authMiddleware(req: any, res: any, next: () => void) {
+  authMiddleware(req: AuthenticatedRequest, res: ExpressResponse, next: NextFunction) {
     if (req.headers.authorization !== 'Bearer test-session') return res.status(401).json({ error: 'Unauthorized' });
     req.userId = '11111111-1111-4111-8111-111111111111'; next();
   },
@@ -183,12 +192,12 @@ it('serves authenticated connect/status/paginated sync/disconnect endpoints', as
   }
   try {
     expect((await httpFetch(`${base}/status`)).status).toBe(401);
-    const { url } = await (await call('auth-url')).json();
+    const { url } = await (await call('auth-url')).json() as { url: string };
     const state = new URL(url).searchParams.get('state');
     expect((await call('callback', { code: 'code', state, redirectUri: redirect })).status).toBe(200);
     expect(await (await call('status')).json()).toEqual({ connected: true });
     expect((await call('callback', { code: 'code', state, redirectUri: redirect })).status).toBe(400);
-    expect((await (await call('sync', {})).json()).imported).toBe(2);
+    expect(await (await call('sync', {})).json()).toMatchObject({ imported: 2 });
     expect((await call('disconnect', {})).status).toBe(200);
     expect(await (await call('status')).json()).toEqual({ connected: false });
   } finally { await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }

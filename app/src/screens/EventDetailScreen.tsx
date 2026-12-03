@@ -9,6 +9,7 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
+import { eventFormDates } from '../utils/event-form-dates';
 import { useTheme } from '../hooks';
 import { useEventStore } from '../store/useEventStore';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -49,10 +50,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
     navigation.navigate('EventForm', { eventId });
   };
 
-  const startDate = selectedEvent ? new Date(selectedEvent.all_day && selectedEvent.source === 'google'
-    ? `${selectedEvent.start_date.slice(0, 10)}T12:00:00`
-    : selectedEvent.start_date) : new Date();
-  const endDate = selectedEvent ? new Date(selectedEvent.end_date) : new Date();
+  const dates = selectedEvent ? eventFormDates(selectedEvent) : null;
 
   const formatDate = (date: Date) =>
     date.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -72,7 +70,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
         <View style={[styles.loading, { backgroundColor: colors.background }]}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
-      ) : !selectedEvent ? (
+      ) : !dates || !selectedEvent || selectedEvent.id !== eventId ? (
         <View style={[styles.loading, { backgroundColor: colors.background }]}>
           <Text style={[styles.backButton, { color: colors.text }]}>{error || 'Failed to load event'}</Text>
           <TouchableOpacity
@@ -103,17 +101,17 @@ export function EventDetailScreen({ navigation, route }: Props) {
         <View style={[styles.infoCard, { backgroundColor: colors.surface, borderRadius: borderRadius.lg }]}>
           <View style={styles.infoRow}>
             <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Date</Text>
-            <Text style={[styles.infoValue, { color: colors.text }]}>{formatDate(startDate)}</Text>
+            <Text style={[styles.infoValue, { color: colors.text }]}>{formatDate(dates.startDate)}{dates.startDate.toDateString() !== dates.endDate.toDateString() ? ` – ${formatDate(dates.endDate)}` : ''}</Text>
           </View>
           {!selectedEvent.all_day && (
             <>
               <View style={styles.infoRow}>
                 <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Start</Text>
-                <Text style={[styles.infoValue, { color: colors.text }]}>{formatTime(startDate)}</Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>{formatTime(dates.startDate)}</Text>
               </View>
               <View style={styles.infoRow}>
                 <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>End</Text>
-                <Text style={[styles.infoValue, { color: colors.text }]}>{formatTime(endDate)}</Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>{formatTime(dates.endDate)}</Text>
               </View>
             </>
           )}
@@ -131,6 +129,9 @@ export function EventDetailScreen({ navigation, route }: Props) {
           )}
         </View>
 
+        {selectedEvent.source === 'google' ? (
+          <Text style={{ color: colors.textSecondary }}>Manage this event in Google Calendar.</Text>
+        ) : (
         <View style={styles.actions}>
           <TouchableOpacity
             style={[styles.actionButton, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}
@@ -145,6 +146,7 @@ export function EventDetailScreen({ navigation, route }: Props) {
             <Text style={[styles.actionButtonText, { color: colors.error }]}>Delete</Text>
           </TouchableOpacity>
         </View>
+        )}
       </View>
     </ScrollView>
       )}

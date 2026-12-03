@@ -1,6 +1,6 @@
 /**
  * Bootstrap de Postgres desechable para tests de integración:
- * schema auth mínimo estilo Supabase + migraciones 001-008.
+ * schema auth mínimo estilo Supabase + migraciones 001-013.
  */
 
 import { readFile } from 'node:fs/promises';

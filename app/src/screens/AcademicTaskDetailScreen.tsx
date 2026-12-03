@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useTheme } from '../hooks';
+import { academicTaskService } from '../services/academic';
 import { useAcademicTaskStore } from '../store/useAcademicTaskStore';
 import { AnimatedPressable } from '../components/AnimatedPressable';
 import { FadeSlideIn } from '../components/FadeSlideIn';
@@ -39,6 +40,8 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
     clearSearchResults,
     clearSelectedTask,
   } = useAcademicTaskStore();
+  const [explaining, setExplaining] = useState(false);
+  const [explanation, setExplanation] = useState('');
   const [researchQuery, setResearchQuery] = useState('');
 
   useEffect(() => {
@@ -66,8 +69,24 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
     await researchTopic(query, selectedTask?.subject ?? undefined);
   };
 
+  const explain = async (concept: string) => {
+    if (!selectedTask || explaining) return;
+    setExplaining(true);
+    setExplanation('');
+    try {
+      const context = selectedTask.content || selectedTask.summary || selectedTask.title;
+      const result = await academicTaskService.explainConcept(concept, context);
+      setExplanation(result.explanation);
+    } catch (failure) {
+      Alert.alert('Could not explain concept', (failure as Error).message);
+    } finally {
+      setExplaining(false);
+    }
+  };
+
   const handleOpenLink = (url: string) => {
-    Linking.openURL(url);
+    if (!/^https?:\/\//i.test(url)) return;
+    void Linking.openURL(url).catch(() => Alert.alert('Could not open this link'));
   };
 
   const handleDelete = () => {
@@ -77,8 +96,12 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          await deleteTask(taskId);
-          navigation.goBack();
+          try {
+            await deleteTask(taskId);
+            navigation.goBack();
+          } catch (failure) {
+            Alert.alert('Could not delete task', (failure as Error).message);
+          }
         },
       },
     ]);
@@ -102,7 +125,7 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
 
       {isLoading ? (
         <ScreenSkeleton count={2} />
-      ) : !selectedTask ? (
+      ) : selectedTask?.id !== taskId ? (
         <View style={[styles.loading, { backgroundColor: colors.background }]}>
           <Text style={[styles.backButton, { color: colors.text }]}>{error || 'Failed to load task'}</Text>
           <AnimatedPressable
@@ -160,14 +183,17 @@ export function AcademicTaskDetailScreen({ navigation, route }: Props) {
             <Text style={[styles.cardTitle, { color: colors.text }]}>Concepts</Text>
             <View style={styles.conceptsContainer}>
               {selectedTask.concepts.map((concept, index) => (
-                <View
-                  key={index}
+                <TouchableOpacity
+                  key={index} disabled={explaining} onPress={() => void explain(concept)}
+                  accessibilityRole="button" accessibilityLabel={'Explain ' + concept}
                   style={[styles.conceptChip, { backgroundColor: colors.primary + '20', borderRadius: borderRadius.full }]}
                 >
                   <Text style={[styles.conceptText, { color: colors.primary }]}>{concept}</Text>
-                </View>
+                </TouchableOpacity>
               ))}
             </View>
+            {explaining && <ActivityIndicator accessibilityLabel="Explaining concept" />}
+            {!!explanation && <Text style={{ color: colors.text }}>{explanation}</Text>}
           </View>
         )}
 

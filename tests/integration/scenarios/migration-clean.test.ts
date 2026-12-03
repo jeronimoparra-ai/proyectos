@@ -1,5 +1,5 @@
 /**
- * Migración limpia: 001-010 sobre Postgres desechable vacío.
+ * Migración limpia: 001-013 sobre Postgres desechable vacío.
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';

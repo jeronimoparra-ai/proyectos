@@ -3,6 +3,9 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { MainTabs } from './MainTabs';
 import { AuthNavigator } from './AuthNavigator';
+import { useRecoveryLinks } from '../hooks/useRecoveryLinks';
+import { ResetPasswordModal } from '../screens/auth/ResetPasswordModal';
+import { usePasswordRecovery } from '../store/usePasswordRecovery';
 import { TaskDetailScreen } from '../screens/TaskDetailScreen';
 import { TaskFormScreen } from '../screens/TaskFormScreen';
 import { EventDetailScreen } from '../screens/EventDetailScreen';
@@ -18,8 +21,10 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export function RootNavigator() {
   const { colors, isDark } = useTheme();
-  const { isAuthenticated, isLoading } = useAuthStore();
+  const { user, isAuthenticated, isLoading } = useAuthStore();
 
+  const recoveryVisible = usePasswordRecovery(state => state.phase !== 'idle');
+  useRecoveryLinks();
   useAuthListener();
 
   if (isLoading) {
@@ -50,8 +55,10 @@ export function RootNavigator() {
         },
       }}
     >
+      {recoveryVisible && <ResetPasswordModal />}
       {isAuthenticated ? (
         <Stack.Navigator
+          key={user?.id}
           screenOptions={{
             headerStyle: { backgroundColor: colors.surface },
             headerTintColor: colors.text,

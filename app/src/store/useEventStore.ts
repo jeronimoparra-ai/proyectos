@@ -1,3 +1,4 @@
+import { forCurrentSession } from './session-updates';
 import { create } from 'zustand';
 import { eventService } from '../services/event';
 import type { Event } from '../types';
@@ -10,7 +11,10 @@ interface EventFilters {
   source?: 'local' | 'google';
 }
 
+let latestListRequest = 0;
+
 interface EventState {
+  listError: string | null;
   events: Event[];
   total: number;
   page: number;
@@ -33,6 +37,7 @@ interface EventState {
 
 export const useEventStore = create<EventState>((set, get) => ({
   events: [],
+  listError: null,
   total: 0,
   page: 1,
   filters: {},
@@ -42,55 +47,81 @@ export const useEventStore = create<EventState>((set, get) => ({
   selectedEvent: null,
 
   setFilters: (filters) => {
-    set({ filters, page: 1 });
+    set({ filters, page: 1, events: [], total: 0 });
     get().loadEvents();
   },
 
   setSelectedDate: (date) => {
+    const previous = get().selectedDate;
     set({ selectedDate: date });
-    get().loadEvents();
+    if (previous.getFullYear() !== date.getFullYear() || previous.getMonth() !== date.getMonth()) {
+      set({ events: [], total: 0 });
+      void get().loadEvents();
+    }
   },
 
   loadEvents: async () => {
-    set({ isLoading: true, error: null });
+    const commit = forCurrentSession<EventState>(set);
+    const request = ++latestListRequest;
+    commit({ isLoading: true, listError: null, error: null });
     try {
       const { filters, selectedDate } = get();
       const year = selectedDate.getFullYear();
       const month = selectedDate.getMonth();
-      const startDate = new Date(year, month, 1).toISOString();
-      const endDate = new Date(year, month + 1, 0, 23, 59, 59).toISOString();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0, 23, 59, 59, 999);
+      // The week view also displays adjacent days outside the selected month.
+      firstDay.setDate(firstDay.getDate() - firstDay.getDay());
+      lastDay.setDate(lastDay.getDate() + 6 - lastDay.getDay());
 
-      const result = await eventService.list({
-        ...filters,
-        start_after: startDate,
-        start_before: endDate,
-        limit: 100,
-      });
-      set({ events: result.events, total: result.total, isLoading: false });
+      const limit = 100;
+      const query = { ...filters, start_after: firstDay.toISOString(), start_before: lastDay.toISOString(), limit };
+      const events = new Map<string, Event>();
+      for (let page = 1; ; page++) {
+        const result = await eventService.list({ ...query, page });
+        if (request !== latestListRequest) return;
+        for (const event of result.events) events.set(event.id, event);
+        if (page * limit >= result.total || result.events.length === 0) {
+          if (events.size !== result.total) throw new Error('Calendar changed while loading.');
+          commit({ events: [...events.values()], total: result.total, isLoading: false });
+          return;
+        }
+      }
     } catch (error) {
-      set({ error: (error as Error).message, isLoading: false });
+      if (request === latestListRequest) {
+        commit({ listError: (error as Error).message, isLoading: false });
+      }
     }
   },
 
   loadEvent: async (id) => {
-    set({ isLoading: true, error: null });
+    const commit = forCurrentSession<EventState>(set);
+    commit({ isLoading: true, error: null });
     try {
       const event = await eventService.getById(id);
-      set({ selectedEvent: event, isLoading: false });
+      commit({ selectedEvent: event, isLoading: false });
     } catch (error) {
-      set({ error: (error as Error).message, isLoading: false });
+      commit({ error: (error as Error).message, isLoading: false });
     }
   },
 
   createEvent: async (data) => {
+    const commit = forCurrentSession<EventState>(update => {
+      set(update);
+      void get().loadEvents();
+    });
     const event = await eventService.create(data);
-    set((state) => ({ events: [...state.events, event] }));
+    commit((state) => ({ events: [...state.events, event] }));
     return event;
   },
 
   updateEvent: async (id, data) => {
+    const commit = forCurrentSession<EventState>(update => {
+      set(update);
+      void get().loadEvents();
+    });
     const event = await eventService.update(id, data);
-    set((state) => ({
+    commit((state) => ({
       events: state.events.map((e) => (e.id === id ? event : e)),
       selectedEvent: state.selectedEvent?.id === id ? event : state.selectedEvent,
     }));
@@ -98,8 +129,12 @@ export const useEventStore = create<EventState>((set, get) => ({
   },
 
   deleteEvent: async (id) => {
+    const commit = forCurrentSession<EventState>(update => {
+      set(update);
+      void get().loadEvents();
+    });
     await eventService.remove(id);
-    set((state) => ({
+    commit((state) => ({
       events: state.events.filter((e) => e.id !== id),
       selectedEvent: state.selectedEvent?.id === id ? null : state.selectedEvent,
     }));
@@ -107,8 +142,10 @@ export const useEventStore = create<EventState>((set, get) => ({
 
   clearSelectedEvent: () => set({ selectedEvent: null }),
 
-  reset: () =>
+  reset: () => {
+    latestListRequest++;
     set({
+      listError: null,
       events: [],
       total: 0,
       page: 1,
@@ -117,5 +154,6 @@ export const useEventStore = create<EventState>((set, get) => ({
       isLoading: false,
       error: null,
       selectedEvent: null,
-    }),
+    });
+  },
 }));

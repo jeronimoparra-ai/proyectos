@@ -70,6 +70,23 @@ describe('API/DB Integration (SQL contract)', () => {
     expect(topics.rowCount).toBe(1);
   });
 
+  it('primer repaso SM-2 programa el siguiente y el reintento conserva un único registro', async () => {
+    const created = await pool.query(
+      "SELECT task_id FROM create_academic_task_atomic($1, 'Review me')", [userId]
+    );
+    const id = created.rows[0].task_id;
+    const key = '41414141-4141-4141-8141-414141414141';
+    const record = () => pool.query(
+      'SELECT * FROM record_review_atomic($1, $2, 4, NULL, 12, $3)', [userId, id, key]
+    );
+    const results = await Promise.all([record(), record()]);
+    expect(results.map(result => result.rows[0].is_duplicate).sort()).toEqual([false, true]);
+    const next = await pool.query(
+      'SELECT total_reviews, next_review_at > now() AS scheduled FROM academic_tasks WHERE id = $1', [id]
+    );
+    expect(next.rows[0]).toEqual({ total_reviews: 1, scheduled: true });
+  });
+
   it('CHECK constraints rechazan status/priority inválidos', async () => {
     await expect(
       pool.query(`INSERT INTO tasks (user_id, title, status) VALUES ($1, 'bad', 'nope')`, [userId])

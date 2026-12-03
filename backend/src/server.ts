@@ -19,7 +19,7 @@ function numEnv(name: string, fallback: number): number {
 const SERVER_SHUTDOWN_GRACE_MS = numEnv('SERVER_SHUTDOWN_GRACE_MS', 30000);
 
 const server = app.listen(env.port, () => {
-  console.log(`Server running on port ${env.port} [${env.nodeEnv}]`);
+  console.warn(`Server running on port ${env.port} [${env.nodeEnv}]`);
   // Arranque explícito del trabajador: importar app.ts no lanza workers.
   startReminderWorker();
 });
@@ -27,10 +27,10 @@ const server = app.listen(env.port, () => {
 // Parada ordenada (SIGTERM/SIGINT): dejar de reservar, esperar el lote en
 // curso con timeout, y cerrar clientes.
 function shutdown(signal: string): void {
-  console.log(`${signal} recibido. Deteniendo trabajador de recordatorios...`);
+  console.warn(`${signal} recibido. Deteniendo trabajador de recordatorios...`);
   void stopReminderWorker(SERVER_SHUTDOWN_GRACE_MS).then(() => {
     server.close(() => {
-      console.log('Servidor HTTP cerrado. Saliendo.');
+      console.warn('Servidor HTTP cerrado. Saliendo.');
       process.exit(0);
     });
   });

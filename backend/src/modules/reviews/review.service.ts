@@ -69,6 +69,7 @@ export class ReviewService {
       .is('deleted_at', null)
       .lte('next_review_at', now)
       .order('next_review_at', { ascending: true })
+      .order('id', { ascending: true })
       .limit(limit);
 
     if (error) throw createAppError(error.message, 500, 'DB_ERROR');
@@ -128,11 +129,11 @@ export class ReviewService {
       .from('academic_tasks')
       .update({
         next_review_at: new Date().toISOString(),
-        review_count: 0,
-        total_reviews: 0,
       })
       .eq('id', academicTaskId)
-      .eq('user_id', userId);
+      .eq('user_id', userId)
+      .is('deleted_at', null)
+      .is('next_review_at', null);
 
     if (error) throw createAppError(error.message, 500, 'DB_ERROR');
 

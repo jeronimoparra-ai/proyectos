@@ -13,31 +13,12 @@ import {
 } from 'react-native';
 import { useTheme } from '../hooks';
 import { useEventStore } from '../store/useEventStore';
+import { eventFormDates, eventInterval } from '../utils/event-form-dates';
 import { DateInput } from '../components/DateInput';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EventForm'>;
-
-function toISOString(date: Date, time: Date | null, allDay: boolean): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  if (allDay) return `${y}-${m}-${d}T00:00:00.000Z`;
-  const h = String(time?.getHours() ?? 0).padStart(2, '0');
-  const min = String(time?.getMinutes() ?? 0).padStart(2, '0');
-  return `${y}-${m}-${d}T${h}:${min}:00.000Z`;
-}
-
-function toEndISOString(date: Date, time: Date | null, allDay: boolean): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  if (allDay) return `${y}-${m}-${d}T23:59:59.000Z`;
-  const h = String(time?.getHours() ?? 23).padStart(2, '0');
-  const min = String(time?.getMinutes() ?? 59).padStart(2, '0');
-  return `${y}-${m}-${d}T${h}:${min}:00.000Z`;
-}
 
 export function EventFormScreen({ navigation, route }: Props) {
   const { eventId } = route.params ?? {};
@@ -64,19 +45,17 @@ export function EventFormScreen({ navigation, route }: Props) {
   }, [eventId, loadEvent, clearSelectedEvent]);
 
   useEffect(() => {
-    if (selectedEvent && eventId) {
+    if (selectedEvent && selectedEvent.id === eventId) {
       setTitle(selectedEvent.title);
       setDescription(selectedEvent.description ?? '');
       setAllDay(selectedEvent.all_day);
       setLocation(selectedEvent.location ?? '');
 
-      const start = new Date(selectedEvent.start_date);
-      const end = new Date(selectedEvent.end_date);
-
-      setStartDate(start);
-      setStartTime(allDay ? null : start);
-      setEndDate(end);
-      setEndTime(allDay ? null : end);
+      const dates = eventFormDates(selectedEvent);
+      setStartDate(dates.startDate);
+      setStartTime(dates.startTime);
+      setEndDate(dates.endDate);
+      setEndTime(dates.endTime);
     }
   }, [selectedEvent, eventId]);
 
@@ -92,28 +71,15 @@ export function EventFormScreen({ navigation, route }: Props) {
 
     setIsSaving(true);
     try {
-      const startISO = toISOString(startDate, startTime, allDay);
-      const endISO = toISOString(endDate ?? startDate, endTime, allDay);
-
-      if (eventId) {
-        await updateEvent(eventId, {
-          title: title.trim(),
-          description: description.trim() || undefined,
-          start_date: startISO,
-          end_date: allDay ? toEndISOString(endDate ?? startDate, null, true) : endISO,
-          all_day: allDay,
-          location: location.trim() || undefined,
-        });
-      } else {
-        await createEvent({
-          title: title.trim(),
-          description: description.trim() || undefined,
-          start_date: startISO,
-          end_date: allDay ? toEndISOString(endDate ?? startDate, null, true) : endISO,
-          all_day: allDay,
-          location: location.trim() || undefined,
-        });
-      }
+      const data = {
+        title: title.trim(),
+        description: description.trim() || undefined,
+        location: location.trim() || undefined,
+        all_day: allDay,
+        ...eventInterval(startDate, startTime, endDate, endTime, allDay),
+      };
+      if (eventId) await updateEvent(eventId, data);
+      else await createEvent(data);
       navigation.goBack();
     } catch (error) {
       Alert.alert('Error', (error as Error).message);
@@ -126,6 +92,19 @@ export function EventFormScreen({ navigation, route }: Props) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (eventId && (selectedEvent?.id !== eventId || selectedEvent.source === 'google')) {
+    return (
+      <View style={[styles.loading, { backgroundColor: colors.background }]}>
+        <Text style={{ color: colors.text }}>
+          {selectedEvent?.id === eventId ? 'Manage this event in Google Calendar.' : 'Event details are unavailable.'}
+        </Text>
+        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.goBack()}>
+          <Text style={[styles.backButton, { color: colors.primary }]}>Back</Text>
+        </TouchableOpacity>
       </View>
     );
   }

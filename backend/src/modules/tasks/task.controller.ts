@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { taskService } from './task.service';
-import type { CreateTaskInput, UpdateTaskInput, TaskQueryInput } from './task.schema';
+import type { CreateTaskInput, UpdateTaskInput } from './task.schema';
 import type { AuthenticatedRequest } from '../../middleware/auth.middleware';
-import { getStringParam, parseQuery } from '../../utils/helpers';
+import { getStringParam } from '../../utils/helpers';
 
 export class TaskController {
   async list(req: Request, res: Response, next: NextFunction) {
@@ -10,7 +10,7 @@ export class TaskController {
       const userId = (req as AuthenticatedRequest).userId!;
       const result = await taskService.list(
         userId,
-        parseQuery<TaskQueryInput>(req.query)
+        req.query
       );
       res.json(result);
     } catch (error) {

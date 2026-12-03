@@ -3,10 +3,9 @@ import { academicTaskService } from './academic-task.service';
 import type {
   CreateAcademicTaskInput,
   UpdateAcademicTaskInput,
-  AcademicTaskQueryInput,
 } from './academic-task.schema';
 import type { AuthenticatedRequest } from '../../middleware/auth.middleware';
-import { getStringParam, parseQuery } from '../../utils/helpers';
+import { getStringParam } from '../../utils/helpers';
 
 export class AcademicTaskController {
   async list(req: Request, res: Response, next: NextFunction) {
@@ -14,7 +13,7 @@ export class AcademicTaskController {
       const userId = (req as AuthenticatedRequest).userId!;
       const result = await academicTaskService.list(
         userId,
-        parseQuery<AcademicTaskQueryInput>(req.query)
+        req.query
       );
       res.json(result);
     } catch (error) {

@@ -9,6 +9,7 @@ interface DateInputProps {
   onChange: (date: Date) => void;
   mode?: 'date' | 'time';
   placeholder?: string;
+  onClear?: () => void;
   minimumDate?: Date;
 }
 
@@ -20,19 +21,16 @@ function formatDisplay(date: Date | null, mode: 'date' | 'time'): string {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export function DateInput({ label, value, onChange, mode = 'date', placeholder, minimumDate }: DateInputProps) {
+export function DateInput({ label, value, onChange, mode = 'date', placeholder, minimumDate, onClear }: DateInputProps) {
   const { colors, borderRadius } = useTheme();
   const [showPicker, setShowPicker] = useState(false);
 
-  const handleChange = (_event: DateTimePickerEvent, selectedDate?: Date) => {
+  const handleChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
     if (Platform.OS === 'android') {
       setShowPicker(false);
     }
-    if (selectedDate) {
+    if (event.type === 'set' && selectedDate) {
       onChange(selectedDate);
-      if (Platform.OS === 'ios') {
-        // Keep picker open on iOS until user taps Done
-      }
     }
   };
 
@@ -59,6 +57,12 @@ export function DateInput({ label, value, onChange, mode = 'date', placeholder, 
           {formatDisplay(value, mode) || placeholder || (mode === 'date' ? 'Select date' : 'Select time')}
         </Text>
       </TouchableOpacity>
+
+      {onClear && value && (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Clear ${label}`} onPress={onClear}>
+          <Text style={{ color: colors.primary }}>Clear</Text>
+        </TouchableOpacity>
+      )}
 
       {showPicker && (
         <DateTimePicker

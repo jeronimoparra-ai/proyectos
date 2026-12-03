@@ -14,7 +14,7 @@ import {
   Alert,
 } from 'react-native';
 import { useTheme } from '../../hooks';
-import { supabase } from '../../services/supabase';
+import { requestPasswordReset } from '../../store/usePasswordRecovery';
 import { AnimatedPressable } from '../../components/AnimatedPressable';
 import { IconCheck } from '../../components/icons';
 
@@ -34,24 +34,12 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordScreenProps) 
       return;
     }
 
-    if (!supabase) {
-      Alert.alert('Error', 'Authentication service is not configured');
-      return;
-    }
-
     setIsLoading(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: 'productivityapp://reset-password',
-      });
-
-      if (error) {
-        Alert.alert('Error', error.message);
-      } else {
-        setIsSent(true);
-      }
-    } catch (error) {
-      Alert.alert('Error', 'An unexpected error occurred');
+      await requestPasswordReset(email);
+      setIsSent(true);
+    } catch {
+      Alert.alert('Reset email unavailable', 'Please try requesting the link again.');
     } finally {
       setIsLoading(false);
     }
@@ -66,7 +54,7 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordScreenProps) 
           </View>
           <Text style={[styles.title, { color: colors.text }]}>Check Your Email</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            We've sent a password reset link to {email}
+            If your account exists, a reset link is on its way. Open the latest email on this device.
           </Text>
           <AnimatedPressable
             style={[styles.button, { backgroundColor: colors.button, borderRadius: borderRadius.md }]}

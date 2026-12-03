@@ -1,17 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { NotificationService } from '../modules/notifications/notification.service';
 import { NotificationController } from '../modules/notifications/notification.controller';
-import { supabase } from '../database/supabase';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware';
-import type { Response } from 'express';
+import type { Response as ExpressResponse } from 'express';
 
-vi.mock('../database/supabase', () => {
-  return {
-    supabase: {
-      from: vi.fn(),
-    },
-  };
-});
+const { from } = vi.hoisted(() => ({ from: vi.fn<(table: string) => unknown>() }));
+vi.mock('../database/supabase', () => ({ supabase: { from } }));
 
 describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
   let service: NotificationService;
@@ -23,7 +17,7 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
 
   it('keeps a stable inbox record and sends only a generic recipient-scoped alert', async () => {
     const upsert = vi.fn().mockResolvedValue({ error: null });
-    vi.mocked(supabase.from).mockReturnValue({ upsert } as unknown as ReturnType<typeof supabase.from>);
+    from.mockReturnValue({ upsert } as unknown as ReturnType<typeof from>);
     const send = vi.spyOn(service, 'sendPushNotificationWithTimeout').mockResolvedValue([]);
     vi.spyOn(service, 'recordDeliveryReceipt').mockResolvedValue(undefined);
     const reminderId = crypto.randomUUID();
@@ -54,7 +48,7 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
         error: null,
       });
 
-      const mockSelect = vi.fn().mockReturnValue({ single: mockSingle });
+      const mockSelect = vi.fn(() => ({ single: mockSingle }));
       const mockUpsert = vi.fn().mockReturnValue({ select: mockSelect });
 
       const mockMaybeSingle = vi.fn().mockResolvedValue({
@@ -67,21 +61,21 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
       });
 
       const mockEq = vi.fn().mockReturnValue({ maybeSingle: mockMaybeSingle });
-      const mockSelectExisting = vi.fn().mockReturnValue({ eq: mockEq });
+      const mockSelectExisting = vi.fn(() => ({ eq: mockEq }));
 
-      vi.mocked(supabase.from).mockImplementation((table: string) => {
+      from.mockImplementation((table: string) => {
         if (table === 'push_tokens') {
           return {
             select: vi.fn((fields) => {
               if (fields === 'user_id, active, updated_at') {
                 return mockSelectExisting();
               }
-              return mockSelect(fields);
+              return mockSelect();
             }),
             upsert: mockUpsert,
-          } as any;
+          };
         }
-        return {} as any;
+        return {};
       });
 
       const result = await service.registerPushToken('user-b', {
@@ -114,17 +108,17 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
         error: null,
       });
       const mockEq = vi.fn().mockReturnValue({ maybeSingle: mockMaybeSingle });
-      const mockSelectExisting = vi.fn().mockReturnValue({ eq: mockEq });
+      const mockSelectExisting = vi.fn(() => ({ eq: mockEq }));
       const mockUpsert = vi.fn();
 
-      vi.mocked(supabase.from).mockImplementation((table: string) => {
+      from.mockImplementation((table: string) => {
         if (table === 'push_tokens') {
           return {
             select: vi.fn(() => mockSelectExisting()),
             upsert: mockUpsert,
-          } as any;
+          };
         }
-        return {} as any;
+        return {};
       });
 
       // User A's slow request from 20:00 arrives after User B already took token at 20:30
@@ -145,11 +139,11 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
           error: null,
         })
       );
-      const mockSelect = vi.fn().mockReturnValue({ single: mockSingle });
+      const mockSelect = vi.fn(() => ({ single: mockSingle }));
       const mockUpsert = vi.fn().mockReturnValue({ select: mockSelect });
       const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
 
-      vi.mocked(supabase.from).mockImplementation(() => {
+      from.mockImplementation(() => {
         return {
           select: vi.fn((fields) => {
             if (fields === 'user_id, active, updated_at') {
@@ -158,7 +152,7 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
             return mockSelect();
           }),
           upsert: mockUpsert,
-        } as any;
+        };
       });
 
       const p1 = service.registerPushToken('user-b', { token: 'tok-concurrent', platform: 'android' });
@@ -179,11 +173,11 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
       const mockEqUser = vi.fn().mockReturnValue({ eq: mockEqToken });
       const mockDelete = vi.fn().mockReturnValue({ eq: mockEqUser });
 
-      vi.mocked(supabase.from).mockImplementation((table: string) => {
+      from.mockImplementation((table: string) => {
         if (table === 'push_tokens') {
-          return { delete: mockDelete } as any;
+          return { delete: mockDelete };
         }
-        return {} as any;
+        return {};
       });
 
       await service.removePushToken('user-a', 'tok-123');
@@ -198,7 +192,7 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
       const mockEqUser = vi.fn().mockReturnValue({ eq: mockEqToken });
       const mockDelete = vi.fn().mockReturnValue({ eq: mockEqUser });
 
-      vi.mocked(supabase.from).mockImplementation(() => ({ delete: mockDelete } as any));
+      from.mockImplementation(() => ({ delete: mockDelete }));
 
       await service.removePushToken('user-a', 'tok-123');
       await service.removePushToken('user-a', 'tok-123');
@@ -211,7 +205,7 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
       const mockEqUser = vi.fn().mockReturnValue({ eq: mockEqToken });
       const mockUpdate = vi.fn().mockReturnValue({ eq: mockEqUser });
 
-      vi.mocked(supabase.from).mockImplementation(() => ({ update: mockUpdate } as any));
+      from.mockImplementation(() => ({ update: mockUpdate }));
 
       await service.deactivatePushToken('user-a', 'tok-123');
 
@@ -233,17 +227,14 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
         eq: vi.fn().mockReturnValue({ eq: mockEq }),
       });
 
-      vi.mocked(supabase.from).mockImplementation((table: string) => {
+      from.mockImplementation((table: string) => {
         if (table === 'push_tokens') {
-          return { select: mockSelect } as any;
+          return { select: mockSelect };
         }
-        return {} as any;
+        return {};
       });
 
-      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
-        ok: true,
-        json: async () => ({ data: [{ status: 'ok' }] }),
-      } as Response);
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({ data: [{ status: 'ok' }] }));
 
       await service.sendPushNotification('user-a', {
         title: 'Sensible',
@@ -257,7 +248,7 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
       });
 
       expect(fetchSpy).toHaveBeenCalled();
-      const callBody = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string);
+      const callBody = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string) as Array<{ title: string; body: string; data: Record<string, unknown> }>;
       const sentMessage = callBody[0];
 
       expect(sentMessage.data.recipientUserId).toBe('user-a');
@@ -278,17 +269,14 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
         eq: vi.fn().mockReturnValue({ eq: mockEq }),
       });
 
-      vi.mocked(supabase.from).mockImplementation((table: string) => {
+      from.mockImplementation((table: string) => {
         if (table === 'push_tokens') {
-          return { select: mockSelect } as any;
+          return { select: mockSelect };
         }
-        return {} as any;
+        return {};
       });
 
-      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
-        ok: true,
-        json: async () => ({ data: [{ status: 'ok' }] }),
-      } as Response);
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({ data: [{ status: 'ok' }] }));
 
       await service.sendPushNotification(
         'user-a',
@@ -300,7 +288,7 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
         { guaranteedRecipient: false }
       );
 
-      const callBody = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string);
+      const callBody = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string) as Array<{ title: string; body: string; data: Record<string, unknown> }>;
       const sentMessage = callBody[0];
 
       expect(sentMessage.title).toBe(''); // Sin título si no hay garantía
@@ -323,19 +311,17 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
       const mockEqToken = vi.fn().mockResolvedValue({ data: null, error: null });
       const mockUpdate = vi.fn().mockReturnValue({ eq: mockEqToken });
 
-      vi.mocked(supabase.from).mockImplementation((table: string) => {
+      from.mockImplementation((table: string) => {
         if (table === 'push_tokens') {
           return {
             select: mockSelect,
             update: mockUpdate,
-          } as any;
+          };
         }
-        return {} as any;
+        return {};
       });
 
-      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
-        ok: true,
-        json: async () => ({
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(Response.json({
           data: [
             {
               status: 'error',
@@ -343,8 +329,7 @@ describe('NotificationService - T2 Mobile Push & Session Remediation', () => {
               details: { error: 'DeviceNotRegistered' },
             },
           ],
-        }),
-      } as Response);
+        }));
 
       await service.sendPushNotification('user-a', {
         title: 'Hola',
@@ -379,7 +364,7 @@ describe('NotificationController - removePushToken', () => {
     const res = {
       status: vi.fn().mockReturnThis(),
       json: vi.fn(),
-    } as unknown as Response;
+    };
 
     const next = vi.fn();
 
@@ -387,7 +372,7 @@ describe('NotificationController - removePushToken', () => {
       .spyOn(NotificationService.prototype, 'removePushToken')
       .mockResolvedValue(undefined);
 
-    await controller.removePushToken(req, res, next);
+    await controller.removePushToken(req, res as unknown as ExpressResponse, next);
 
     expect(removeSpy).toHaveBeenCalledWith('user-a', 'tok-from-body');
     expect(res.json).toHaveBeenCalledWith({ message: 'Push token removed' });
@@ -403,7 +388,7 @@ describe('NotificationController - removePushToken', () => {
     const res = {
       status: vi.fn().mockReturnThis(),
       json: vi.fn(),
-    } as unknown as Response;
+    };
 
     const next = vi.fn();
 
@@ -411,7 +396,7 @@ describe('NotificationController - removePushToken', () => {
       .spyOn(NotificationService.prototype, 'removePushToken')
       .mockResolvedValue(undefined);
 
-    await controller.removePushToken(req, res, next);
+    await controller.removePushToken(req, res as unknown as ExpressResponse, next);
 
     expect(removeSpy).toHaveBeenCalledWith('user-a', 'tok-from-query');
     expect(res.json).toHaveBeenCalledWith({ message: 'Push token removed' });
@@ -427,11 +412,11 @@ describe('NotificationController - removePushToken', () => {
     const res = {
       status: vi.fn().mockReturnThis(),
       json: vi.fn(),
-    } as unknown as Response;
+    };
 
     const next = vi.fn();
 
-    await controller.removePushToken(req, res, next);
+    await controller.removePushToken(req, res as unknown as ExpressResponse, next);
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ message: 'Token is required' });
